@@ -1,0 +1,15 @@
+
+{
+  "accounts": [
+    {
+      "name": "Angel",
+      "instance": "Pie64_3",
+      "device": "127.0.0.1:5585"
+    },
+    {
+      "name": "Slime",
+      "instance": "Pie64_2",
+      "device": "127.0.0.1:5575"
+    }
+  ]
+}
