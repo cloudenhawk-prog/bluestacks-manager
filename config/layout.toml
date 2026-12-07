@@ -1,0 +1,20 @@
+# Fixed positions on the 1080x1920 screen. Fill these in from screenshots
+# (any image viewer shows pixel coordinates). Re-read on every run.
+# A step that needs a missing value stops with a message naming the key.
+
+[points] # [x, y]
+notice_close = [540, 1800]
+
+# Bottom menu: center of each tab.
+[nav]
+# home = [0, 0]
+# village = [0, 0]
+# fellows = [0, 0]
+# city = [0, 0]
+# inventory = [0, 0]
+
+# Where to search for a template: [x, y, width, height].
+# Key = template id or a prefix of it ("nav" covers nav/home, nav/city, ...).
+# Unset = search the whole screen.
+[regions]
+# nav = [0, 1700, 1080, 220]

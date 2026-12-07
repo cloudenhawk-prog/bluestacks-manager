@@ -1,0 +1,59 @@
+# How to do each task. Re-read on every run; checked for typos when loaded.
+#
+# Each task starts and ends on a clean home screen (the runner takes care of
+# both), so steps begin at home. A task with no steps is skipped as "not built yet".
+#
+# Steps (TARGET = template id like buttons/x, layout key like nav.city, or X Y):
+#   tap TARGET        wait for a template and tap it, or tap a fixed point
+#   tap? ID           tap ID if it's visible now, otherwise go on
+#   wait ID [ID ...]  wait until any of them is visible
+#   gone ID           wait until ID is no longer visible
+#   back              Android back button
+#   swipe X1 Y1 X2 Y2
+#   sleep SECONDS     (prefer wait; use only when there is nothing to wait for)
+#   repeat N: STEP    do STEP N times
+#   while ID: STEP    do STEP as long as ID is visible
+#
+# Template ids = folders under templates/ (add images with "Capture template...";
+# naming guide in docs/STEPS.md -> Capturing). Run "What's missing" after editing.
+# Layout keys = config/layout.toml. Every tap waits for animations (settle).
+#
+# Make tasks re-runnable: running one that's already done today must pass
+# (e.g. use tap? for a button that disappears once used up).
+
+[tasks.guild_donate]
+label = "Guild: donate 4x"
+# Shape only; the ids/keys below are placeholders until captured.
+# steps = [
+#   "tap nav.city",
+#   "wait nav/city",
+#   "tap buttons/guild",
+#   "wait screens/guild",
+#   "repeat 4: tap? buttons/guild_donate",
+# ]
+steps = []
+
+[tasks.claim_rewards]
+label = "Claim rewards"
+# Likely one task per reward place once they're known.
+steps = []
+
+[tasks.farmland]
+label = "Farmland"
+steps = []
+
+[tasks.apothecary]
+label = "Apothecary"
+steps = []
+
+[tasks.school]
+label = "School"
+steps = []
+
+[tasks.familiar]
+label = "Familiar"
+steps = []
+
+[tasks.museum]
+label = "Museum"
+steps = []

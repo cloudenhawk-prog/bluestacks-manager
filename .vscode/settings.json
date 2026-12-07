@@ -1,0 +1,6 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/tmp/bsm-venv/bin/pip": true,
+        "/tmp/bsm-venv/bin/python": true
+    }
+}
