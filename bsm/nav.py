@@ -29,9 +29,8 @@ def tap_layout(key: str) -> Handler:
 # Things that can stand between us and home, and how to get past each.
 # Checked top to bottom on every screenshot. Ids without templates are skipped,
 # so adding a template (no code) is usually enough to teach it a new popup.
+# Getting into the game (Notice, START) is the recorded action enter_game.
 HANDLERS: list[tuple[str, Handler]] = [
-    ("screens/notice", tap_layout("points.notice_close")),
-    ("screens/start", tap_match),
     ("buttons/close", tap_match),
     *[(f"nav/{tab}", tap_layout("nav.home")) for tab in TABS if tab != "home"],
 ]
@@ -58,20 +57,27 @@ def go_home(s: Session, timeout: float | None = None) -> None:
     """
     s.require(HOME)
     timeout = timeout or s.settings.timeouts["home"]
-    deadline = time.monotonic() + timeout
+    start = last_progress = time.monotonic()
+    s.waiting = (HOME, *(i for i, _ in HANDLERS if vision.exists(i)))
 
-    while True:
-        s.sleep(0)
-        s.capture()
-        if s.match(HOME).found:
-            s.log("Home")
-            return
-        if time.monotonic() >= deadline:
-            s.fail(f"Couldn't reach home within {timeout:.0f}s")
-        if handle(s):
-            s.settle()
-        else:
-            s.sleep(s.settings.poll_interval)
+    try:
+        while True:
+            s.sleep(0)
+            s.loosen(time.monotonic() - last_progress, "home or a known popup")
+            s.capture()
+            if s.match(HOME).found:
+                s.log("Home")
+                return
+            if time.monotonic() - start >= timeout:
+                s.fail(f"Couldn't reach home within {timeout:.0f}s")
+            if handle(s):
+                last_progress = time.monotonic()
+                s.level = 0
+                s.settle()
+            else:
+                s.sleep(s.settings.poll_interval)
+    finally:
+        s.waiting, s.level = (), 0
 
 
 def open_tab(s: Session, tab: str) -> None:

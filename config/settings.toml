@@ -8,6 +8,8 @@ adb = 'C:\Program Files\BlueStacks_nxt\HD-Adb.exe'
 package = "com.iskslowtest.mislen"
 
 [matching]
+# Defaults for every template. Override one template with templates/<id>/match.toml
+# (UI: "Match strictness...", or the field in the Record action box dialog).
 # Shape similarity (0-1) a template needs to count as found. Higher = stricter.
 threshold = 0.85
 # Max average color difference (0-255) between template and match.
@@ -18,13 +20,25 @@ poll_interval = 1.0
 # Seconds to let animations finish after a tap before looking again.
 settle = 1.0
 
-# Per-template overrides. Key = template id (folder under templates/).
-[matching.thresholds]
-# "screens/city" = 0.75
+# When a wait sees nothing for a while, matching gets looser step by step.
+# Every `after` seconds: threshold - `threshold`, color tolerance + `color`, at most `steps` times.
+# Defaults: from 0.85/20 down to 0.76/35 after 15s. The log says when, and which
+# template only matched loosened (set its own threshold so it matches right away).
+[matching.relax]
+after = 5
+steps = 3
+threshold = 0.03
+color = 5
 
-[timeouts] # seconds
+[timeouts] # seconds. A `wait`/`home` step can override with a number at the end.
 device = 120    # ADB connection
 boot = 120      # Android boot
-game_load = 180 # game launch -> clean home (includes all entry popups)
-home = 60       # anywhere in game -> clean home
+home = 60       # `home` step: anywhere in game -> clean home
 screen = 30     # default wait for a screen or button
+
+# `swipe DIR` drags again and again until the screen stops moving (end of the list).
+[swipe]
+distance = 800  # px per drag
+duration = 500  # ms per drag; slow, so the list doesn't keep flinging
+max = 10        # drags before giving up
+still = 2.0     # average pixel change (0-255) below which the screen has stopped

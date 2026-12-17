@@ -1,26 +1,19 @@
 import argparse
 
+from .actions import load_actions
 from .config import load_accounts
-from .routines import load_routines, run, run_routine, run_task
-from .steps import STEPS, TOOLS
-from .tasks import load_tasks
+from .routines import load_routines, run, run_routine
+from .steps import TOOLS
 
 
 def main() -> None:
-    routines = load_routines()
-    actions = {
-        **STEPS,
-        **{name: (lambda s, n=name: run_task(s, load_tasks()[n])) for name in load_tasks()},
-        **TOOLS,
-    }
-
     parser = argparse.ArgumentParser(
         prog="python -m bsm",
         description="Without arguments, opens the UI.",
     )
     parser.add_argument("--account", help="Account name from accounts.json, or 'all'")
-    parser.add_argument("--routine", choices=routines, default="daily", help="Default: daily")
-    parser.add_argument("--run", choices=actions, help="Run a single step, task or tool instead")
+    parser.add_argument("--routine", help="Routine name (file name in config/routines/)")
+    parser.add_argument("--run", help="Run a single action (config/actions/ or built-in) or tool instead")
     args = parser.parse_args()
 
     if not args.account:
@@ -28,6 +21,15 @@ def main() -> None:
 
         App().mainloop()
         return
+    if bool(args.routine) == bool(args.run):
+        parser.error("pass either --routine or --run")
+
+    routines = load_routines()
+    actions = {**{name: a.run for name, a in load_actions().items()}, **TOOLS}
+    if args.routine and args.routine not in routines:
+        parser.error(f"Unknown routine '{args.routine}'. Known: {', '.join(routines) or '-'}")
+    if args.run and args.run not in actions:
+        parser.error(f"Unknown action '{args.run}'. Known: {', '.join(actions)}")
 
     accounts = load_accounts()
     if args.account.lower() != "all":

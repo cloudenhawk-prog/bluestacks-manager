@@ -1,9 +1,6 @@
-# Fixed positions on the 1080x1920 screen. Fill these in from screenshots
-# (any image viewer shows pixel coordinates). Re-read on every run.
-# A step that needs a missing value stops with a message naming the key.
-
-[points] # [x, y]
-notice_close = [540, 1800]
+# Fixed positions on the 1080x1920 screen, for the built-in go_home step and for
+# hand-written steps (`tap nav.city`). Recorded actions store their own X Y.
+# Re-read on every run. A step that needs a missing value stops with a message naming the key.
 
 # Bottom menu: center of each tab.
 [nav]

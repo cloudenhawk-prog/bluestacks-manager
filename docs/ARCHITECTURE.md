@@ -1,93 +1,117 @@
 # Architecture & conventions
 
+How to use it (recording, routines, strictness, failure reports): [USAGE.md](USAGE.md).
+
 ## Layout
 ```
 bsm/
-  config.py      paths, Account, Settings (reads config/)
+  config.py      paths, Account, Settings (reads config/), TOML folder read/write helpers
   device.py      BlueStacks + ADB primitives: screenshot, tap, swipe, back. No waiting, no game logic
-  vision.py      template loading and matching. Pure image work, no device
-  session.py     Session = account + device + settings; see/wait/tap, layout lookup, logging, cancel
-  nav.py         home hub: HANDLERS table, go_home, open_tab
-  steps.py       @step (launch, enter_game, go_home, close_game) and @tool (dev helpers)
-  tasks.py       loads config/tasks.toml and runs task steps (the step interpreter)
-  checklist.py   what's in use vs. captured (templates and layout keys); feeds What's missing and the capture dialog
-  routines.py    loads routines.toml; run(), run_task() (home → task → home), run_routine()
-  ui.py          Tkinter UI. Buttons are generated from routines, steps, tasks and tools
+  vision.py      template loading, per-template match.toml, matching. Pure image work, no device
+  session.py     Session = account + device + settings: see/wait/tap/swipe, loosening, logging,
+                 cancel, failure reports
+  nav.py         home hub: HANDLERS table, go_home
+  steps.py       @step built-in actions (launch, go_home, close_game) and @tool dev helpers
+  actions.py     the step interpreter; loads/saves config/actions/*.toml
+  routines.py    loads/saves config/routines/*.toml; run(), run_routine()
+  recorder.py    Record action window (live mirror → steps → action file)
+  checklist.py   which templates/layout keys are in use vs. captured (What's missing, id suggestions)
+  ui.py          Tkinter UI. Buttons are generated from routines, actions and tools
   __main__.py    `python -m bsm` (UI) or headless (--account/--routine/--run)
 config/
-  accounts.json  accounts → instance + device
-  settings.toml  how the bot behaves: thresholds, timing, timeouts, paths
-  layout.toml    where things are: tap points, nav tab positions, search regions
-  routines.toml  what to run: routines = ordered task lists
-  tasks.toml     how to do each task: steps (tap, wait, repeat, ...)
-templates/<kind>/<name>/*.png   reference images
-screenshots/<account>/          debug output (manual, failures)
-docs/                           GOAL, STATUS, STEPS, this file
+  accounts.json         accounts → instance + device
+  settings.toml         matching defaults + loosening, timing, timeouts, swipe, paths
+  layout.toml           fixed positions: nav tabs, search regions
+  actions/<name>.toml   one action each: label + steps
+  routines/<name>.toml  one routine each: label + action names
+templates/<kind>/<name>/*.png         reference images (same for all accounts)
+templates/<kind>/<name>/match.toml    optional strictness for that template
+screenshots/            reference shots (notice, start, loading); timestamped saves are gitignored
+failures/               failure reports (.txt + .png), gitignored
+docs/                   GOAL, STATUS, STEPS, USAGE, this file
 ```
-Dependencies point downward only: ui → routines → tasks/steps → nav → session → device/vision → config.
+Dependencies point downward only: ui → recorder/routines → actions → steps → nav → session → device/vision → config.
 
 ## Concepts
-- **Step**: getting in or out of the game. Verifies where it ended up.
-- **Task**: one thing to do in the game, written as steps in config/tasks.toml. The runner starts and ends it on home, so tasks are independent. A failure is logged, the runner goes home, and the next task runs. A task with no steps is skipped.
-- **Routine**: entry + an ordered task list, from config. It just runs its tasks; what they achieve (e.g. 100 activity) is decided by which tasks we list.
-- **Tool**: dev helper (Screenshot, What's on screen).
+- **Action**: something to do, as a named list of steps. It is either recorded or hand-written (`config/actions/<name>.toml`), or built-in (`@step` in steps.py: `launch`, `go_home`, `close_game`). Recorded names may not reuse a built-in name.
+- **Routine**: an ordered list of action names (`config/routines/<name>.toml`). After a failed action it goes home and carries on if `nav/home` exists; otherwise it stops.
+- **Tool**: dev helper (Screenshot, What's on screen, What's missing). Buttons and `--run` only, never in routines.
+- **Template**: a folder of images under `templates/`, matched by id `kind/name`.
+
+Every file is re-read on each run and on every UI refresh, and is validated on load (unknown step words, bad ids, unknown actions in a routine).
 
 ## Where things are defined
 | What | Where |
 |------|-------|
 | How a button/screen looks | images in `templates/<kind>/<name>/` |
-| Fixed tap positions, tab positions, search areas | `config/layout.toml` |
-| What to tap/wait for, in which order (per task) | `config/tasks.toml` |
-| Which tasks a routine runs | `config/routines.toml` |
-| Thresholds, timing | `config/settings.toml` |
-| Entering the game and getting home (popups, Notice, START) | `HANDLERS` in `bsm/nav.py` |
+| How strictly one template must match | `templates/<kind>/<name>/match.toml` (else `[matching]` defaults) |
+| What to tap/wait for, in which order | `config/actions/<name>.toml` (recorded) |
+| Which actions run together | `config/routines/<name>.toml` |
+| Fixed positions, search regions | `config/layout.toml` |
+| Defaults, loosening, timing, swipe | `config/settings.toml` |
+| Getting home (popups, tabs) | `HANDLERS` in `bsm/nav.py` |
 
-The step words in tasks.toml are listed at the top of that file. If a task needs something the words can't say, add a new word to `bsm/tasks.py`, not a Python function per task.
+The step words are listed in USAGE.md and at the top of `bsm/actions.py`. If an action needs something the words can't express, add a new word to `WORDS` in actions.py (and, if the recorder should produce it, a control in recorder.py). Don't add a Python function per action.
+
+## Recorder
+- The window mirrors the device by taking a screenshot every `poll_interval` on a worker thread.
+- Mouse input is turned into a step line (`tap X Y`, `swipe DIR X Y`, `wait ID`, ...).
+- That line runs through the same `parse()` used for playback. It is only recorded if it succeeds, so a recorded action replays the way it was recorded.
+- Templates are cropped from the frame that was shown when the drag started.
+- We don't hook clicks inside BlueStacks: the mirror gives exact device coordinates and needs no OS-specific code.
 
 ## Recognizing screens and buttons
+- **Template = folder, variants = images.** `templates/buttons/close/` can hold many images. The id matches if any of them does.
+- **Anchor on fixed UI, not scenery.** Crop small, static elements (tab, title, button). The tight "TAP TO START" crop scores 0.999. A wider crop with background scored 0.91.
+- **Search regions:** `[regions]` in layout.toml limits where an id is searched, keyed by id or prefix (`nav` covers all `nav/*`).
+- **Order matters:** `wait a b` returns the first id that's visible, in the order given. `HANDLERS` is checked top to bottom.
 
-**Template = folder, variants = images.** `templates/nav/home/` can hold many images. The id `nav/home` matches if any of them does. Same images for all accounts.
-
-**Anchor on fixed UI, not scenery.** Crop small, static elements (tab, title, button). Leave out backgrounds and animations. The tight "TAP TO START" crop scores 0.999. A wider crop with background scored 0.91.
-
-**Kinds**
-- `nav/<tab>`: bottom-menu tab in its selected state. This is how we know which area we're in, and home in particular.
-- `screens/…`: full-screen states outside the hub (Notice, START).
-- `buttons/…`: things to tap. The match gives a center, and `s.tap_on(id)` taps it. `buttons/close` holds every popup-close variant.
-- Add more kinds (e.g. `badges/` for red dots) when you need them.
-
-**Ids:** lowercase `kind/name` (letters, digits and `_`; at least two parts). Naming table: STEPS.md → Capturing. Capture template... saves each crop as `<timestamp>.png` in that folder.
-
-**Search regions:** `[regions]` in layout.toml limits where an id is searched, keyed by id or prefix (`nav` covers all `nav/*`). It's faster and gives fewer false positives.
-
-**Order matters:** `s.find(a, b)` and `s.wait_for(a, b)` return the first id that's visible, in the order given. `HANDLERS` is also checked top to bottom.
-
-**Matching**
+### Matching
 1. A grayscale `TM_CCOEFF_NORMED` match gives a shape confidence (0–1) and a location.
-2. The average color of the match is compared with the template's. This rejects lookalikes such as home dimmed behind a popup.
+2. The average color of the match is compared with the template's. This rejects lookalikes, such as home dimmed behind a popup.
 
-Found = `confidence ≥ threshold` **and** `color_diff ≤ color_tolerance`.
+Found = `confidence ≥ threshold` **and** `color_diff ≤ color_tolerance`. Both come from the template's `match.toml`, or else the `[matching]` defaults.
 
-**Tuning:** run *What's on screen* to see confidence and color diff for every template. Adjust in settings.toml, globally or per id under `[matching.thresholds]`.
+### Loosening
+`Session.wait_until(..., relax=True)` raises `Session.level` the longer nothing is found: one level every `relax.after` seconds, up to `relax.steps`. Each level lowers the threshold by `relax.threshold` and raises the color tolerance by `relax.color`. `Session.limits()` applies it.
 
-**Screen:** fixed 1080×1920 portrait on every instance. Templates are cropped at native resolution.
+| Where | Does it loosen? |
+|-------|-----------------|
+| `wait_for` (the `wait` and `tap ID` steps) | yes |
+| `nav.go_home` | yes; "stuck" = time since the last handler action |
+| `gone`, `tap?`, `while` | no. Looser matching would make "not visible" harder to reach, or tap the wrong thing |
+
+When something is found only at a loosened level, the log suggests a `match.toml` value.
+
+### Failure reports
+`Session.fail()` → `write_report()` → `failures/<ts>.txt` + `.png`, then raises `StepFailed` with the path. The report contains:
+- the message, account, and where it happened (the `Session.within()` stack: routine > action > step);
+- the matching defaults and the loosening level;
+- the templates being waited for (`Session.waiting`), each with its scores and the reason it didn't match;
+- every template scored on the screen;
+- the last 80 log lines.
+
+`routines.run()` also writes a report, with a traceback, for unexpected exceptions.
 
 ## Conventions
-- **Docs are the source of truth.** Facts, decisions and status live here, not in chat history. Update STATUS.md and STEPS.md when something lands or something new is learned about the game. Keep GOAL.md stable.
-- **Steps and tasks verify.** End by waiting for the expected screen. If it doesn't come, `s.fail()` saves a screenshot.
-- **Re-runnable.** Running something already done must pass (e.g. `tap?` for a donate button that's gone once used up).
-- **Wait on screens, not on time.** Use `wait` and `gone` steps. Every tap already waits briefly for animations (`settle`). Use `sleep` only when there's nothing to wait for.
-- **Tap matches where possible.** Fixed positions go in layout.toml (or inline `tap X Y` for one-offs), never in code.
-- **Missing data fails clearly.** A missing template or layout key stops with a message naming it. Typos in tasks.toml are caught when it's loaded.
-- **Unknown popups are waited out, not guessed at.** No blind back-presses. The timeout screenshot shows which template to add.
-- **New task:** add `[tasks.name]` with steps to tasks.toml, then add it to a routine in routines.toml. It shows up as a button and a CLI option.
-- **Tunables go in config/**, not in code.
+- **Docs are the source of truth.** Update STATUS.md and STEPS.md when something lands or something new is learned about the game. Keep GOAL.md stable.
+- **Nothing per account.** All accounts look the same: one set of templates, actions and routines.
+- **Wait on screens, not on time.** Recognize, then press. Use `sleep` only when there's nothing to wait for.
+- **Re-runnable.** Running something already done must pass (`tap?` for things that disappear once used).
+- **Missing data fails clearly.** A missing template or layout key stops with a message naming it.
+- **Unknown popups are waited out, not guessed at.** The failure report shows what was on screen.
+- **Tunables go in config/ or match.toml**, not in code.
 
 ## Running & testing
-- BlueStacks runs on **Windows**. That's where the tool runs for real. Paths are in settings.toml.
-- Failures save `screenshots/<account>/<timestamp>-failed.png`. Screenshot saves `<timestamp>-manual.png`.
-- The UI runs one action at a time. Stop takes effect at the next wait or poll.
-- **Offline testing** (no device, any OS): use OpenCV only, without the UI.
-  - Check templates by running `vision.match()` on saved screenshots.
-  - Test flows by replacing `session.Device` with a fake whose `screenshot()` returns saved or synthetic images and whose `tap()` moves to the next image.
-  - Point `vision.TEMPLATES` at a temp folder for synthetic templates.
+- BlueStacks runs on **Windows**, and that's where the tool runs for real. Paths are in settings.toml.
+- The UI runs one job at a time. Stop takes effect at the next wait or poll.
+- **Tests** (no device, no BlueStacks, any OS): `python -m pytest` (install with `pip install pytest`, or `uv sync --group dev`). About 15 s.
+  - `test_config_files.py` checks the **real** config: settings, accounts, every action/routine file loads, every template an action uses exists, every layout key it uses is set. Run it after recording or editing files.
+  - `test_vision.py`: the Notice/START templates against the reference screenshots, the color check, regions, variants and match.toml.
+  - `test_steps.py`: every step word, both parsing (good and bad lines) and what it does on a fake device.
+  - `test_files.py`: saving/loading actions and routines, and clear errors for broken files.
+  - `test_session.py`: loosening, failure report contents, cancelling.
+  - `test_flows.py`: Enter Game on the reference screenshots, go_home with popups and tabs, routine recovery, `run()`.
+  - `test_cli.py`: `python -m bsm` arguments. The UI import check is skipped where there's no Tk.
+  - Everything runs in a sandbox (`tests/conftest.py`). Templates, actions and routines are temp copies, and reports go to a temp folder, so the real files are never changed.
+  - `FakeDevice` plays a list of screens, and its `on_tap` can switch screens like the game would. `screen()`/`noise()` build synthetic screens, and `dim()` imitates a popup overlay.

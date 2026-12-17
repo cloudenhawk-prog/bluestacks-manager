@@ -1,0 +1,5 @@
+label = "Start game"
+actions = [
+  "launch",
+  "enter_game",
+]

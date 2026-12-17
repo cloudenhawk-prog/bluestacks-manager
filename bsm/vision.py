@@ -1,10 +1,15 @@
 """Template loading and matching. Pure image work, no device access.
 
 A template id is a folder under templates/ (e.g. "nav/home"). Every .png in
-that folder is a variant; the id matches if any variant matches.
+that folder is a variant; the id matches if any variant matches. An optional
+match.toml in the folder overrides how strict matching is for that id:
+
+    threshold = 0.8        # shape similarity needed (default: settings.toml)
+    color_tolerance = 30   # max average color difference (default: settings.toml)
 """
 
 import re
+import tomllib
 from dataclasses import dataclass
 from datetime import datetime
 from functools import cache
@@ -16,6 +21,8 @@ import numpy as np
 from .config import TEMPLATES
 
 ID_PATTERN = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)+")
+MATCH_FILE = "match.toml"
+MATCH_KEYS = ("threshold", "color_tolerance")
 
 Region = tuple[int, int, int, int]  # x, y, width, height
 
@@ -37,6 +44,12 @@ def exists(template_id: str) -> bool:
     return any((TEMPLATES / template_id).glob("*.png"))
 
 
+def reload() -> None:
+    """Forget cached images and match.toml files (picks up edits made by hand)."""
+    load.cache_clear()
+    match_settings.cache_clear()
+
+
 @cache
 def load(template_id: str) -> list[tuple[np.ndarray, np.ndarray]]:
     """Return (color, gray) for every variant of a template id."""
@@ -45,6 +58,34 @@ def load(template_id: str) -> list[tuple[np.ndarray, np.ndarray]]:
         raise FileNotFoundError(f"No templates in {TEMPLATES / template_id}")
     images = [cv2.imread(str(p), cv2.IMREAD_COLOR) for p in paths]
     return [(img, cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)) for img in images]
+
+
+@cache
+def match_settings(template_id: str) -> dict[str, float]:
+    """Overrides from templates/<id>/match.toml; {} = use the defaults."""
+    path = TEMPLATES / template_id / MATCH_FILE
+    if not path.is_file():
+        return {}
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    unknown = set(data) - set(MATCH_KEYS)
+    if unknown:
+        raise ValueError(f"{path}: unknown keys {sorted(unknown)}. Known: {', '.join(MATCH_KEYS)}")
+    return {k: float(v) for k, v in data.items()}
+
+
+def save_match_settings(template_id: str, values: dict[str, float | None]) -> Path:
+    """Write match.toml for an id. None = back to the default (key removed)."""
+    check_id(template_id)
+    merged = {**match_settings(template_id), **values}
+    path = TEMPLATES / template_id / MATCH_FILE
+    lines = [f"{k} = {merged[k]:g}" for k in MATCH_KEYS if merged.get(k) is not None]
+    if lines:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    elif path.exists():
+        path.unlink()
+    match_settings.cache_clear()
+    return path
 
 
 def match(
@@ -95,7 +136,12 @@ def save_template(template_id: str, image: np.ndarray) -> Path:
     check_id(template_id)
     folder = TEMPLATES / template_id
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{datetime.now():%Y%m%d-%H%M%S}.png"
+    stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
+    path = folder / f"{stamp}.png"
+    for n in range(1, 1000):  # two saves in one second must not overwrite each other
+        if not path.exists():
+            break
+        path = folder / f"{stamp}_{n}.png"
     cv2.imwrite(str(path), image)
     load.cache_clear()
     return path

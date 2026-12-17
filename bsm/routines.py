@@ -1,38 +1,50 @@
-"""Running things: single actions, tasks, and routines from config/routines.toml."""
+"""Routines: an ordered list of actions, one file each in config/routines/<name>.toml.
+
+    label = "Minimal check-in"
+    actions = ["launch", "enter_game", "daily_quest_a"]
+
+Made with Routine... in the UI, or written by hand. Action names are
+built-in steps or files in config/actions/.
+"""
 
 import threading
+import traceback
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
-from . import nav
-from .config import Account, read_toml
+from . import nav, vision
+from .actions import load_actions
+from .config import NAME_PATTERN, ROUTINES_DIR, Account, read_folder, write_list_file
 from .session import Cancelled, Session, StepFailed
-from .steps import close_game, enter_game, label, launch
-from .tasks import Task, load_tasks, run_steps
+from .steps import label
 
 
 @dataclass(frozen=True)
 class Routine:
     name: str
     label: str
-    tasks: list[str]
-    close_game: bool = False
+    actions: list[str]
 
 
 def load_routines() -> dict[str, Routine]:
-    known = load_tasks()
+    known = load_actions()
     routines = {}
-    for name, r in read_toml("routines.toml")["routines"].items():
-        unknown = [t for t in r["tasks"] if t not in known]
+    for name, r in read_folder(ROUTINES_DIR).items():
+        where = f"config/routines/{name}.toml"
+        if not NAME_PATTERN.fullmatch(name):
+            raise ValueError(f"{where}: use lowercase letters, digits and _ in the file name")
+        unknown = [a for a in r.get("actions", []) if a not in known]
         if unknown:
-            raise ValueError(f"routines.toml [{name}]: unknown tasks {unknown}")
-        routines[name] = Routine(
-            name=name,
-            label=r.get("label", label(name)),
-            tasks=r["tasks"],
-            close_game=r.get("close_game", False),
-        )
+            raise ValueError(f"{where}: unknown actions {unknown}")
+        routines[name] = Routine(name, r.get("label", label(name)), r.get("actions", []))
     return routines
+
+
+def save_routine(name: str, title: str, actions: list[str]) -> Path:
+    path = ROUTINES_DIR / f"{name}.toml"
+    write_list_file(path, title, "actions", actions)
+    return path
 
 
 def run(account: Account, action: Callable[[Session], object], cancel: threading.Event | None = None) -> bool:
@@ -47,42 +59,33 @@ def run(account: Account, action: Callable[[Session], object], cancel: threading
     except StepFailed as error:
         s.log(f"FAILED: {error}")
     except Exception as error:
-        s.log(f"ERROR: {error!r}")
+        report = s.write_report(f"Unexpected error: {error!r}", traceback.format_exc())
+        s.log(f"ERROR: {error!r} (details: {report})")
     return False
 
 
-def run_task(s: Session, task: Task) -> bool:
-    """Home -> task -> home. A failed task is logged and recovered from;
-    only failing to get back home stops the caller."""
-    s.log(f"-- {task.label}")
-    try:
-        nav.go_home(s)
-        run_steps(s, task)
-    except NotImplementedError:
-        s.log("Skipped: not built yet")
-        return False
-    except StepFailed as error:
-        s.log(f"Task failed: {error}")
-        nav.go_home(s)
-        return False
-    nav.go_home(s)
-    return True
-
-
 def run_routine(s: Session, routine: Routine) -> bool:
+    """Run the actions in order. After a failure, go home and carry on
+    (needs nav/home); without it, the routine stops there."""
     s.log(f"== {routine.label}")
-    tasks = load_tasks()
-    for fn in (launch, enter_game):
-        s.log(f"-- {label(fn.__name__)}")
-        fn(s)
-
-    done, problems = [], []
-    for name in routine.tasks:
-        (done if run_task(s, tasks[name]) else problems).append(name)
-
-    if routine.close_game:
-        close_game(s)
+    actions = load_actions()
+    done, failed = [], []
+    for i, name in enumerate(routine.actions):
+        action = actions[name]
+        s.log(f"-- {action.label}")
+        try:
+            with s.within(f"routine {routine.name}"):
+                action.run(s)
+            done.append(name)
+            continue
+        except StepFailed as error:
+            s.log(f"Action failed: {error}")
+            failed.append(name)
+        if not vision.exists(nav.HOME):
+            s.log(f"Can't recover without a nav/home template. Not run: {', '.join(routine.actions[i + 1:]) or '-'}")
+            break
+        nav.go_home(s)
 
     s.log(f"Done: {', '.join(done) or '-'}")
-    s.log(f"Failed/skipped: {', '.join(problems) or '-'}")
-    return not problems
+    s.log(f"Failed: {', '.join(failed) or '-'}")
+    return not failed and len(done) == len(routine.actions)

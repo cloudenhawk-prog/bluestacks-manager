@@ -1,0 +1,14 @@
+# Game loaded -> START tapped. Written by hand in the same format Record action saves.
+# 1. wait until the game has loaded: the Notice always shows then (up to 180s)
+# 2. tap to dismiss the Notice
+# 3. wait for the START screen ("TAP TO START")
+# 4. tap it
+# Images: templates/screens/notice/, templates/screens/start/.
+# Popups after START are not handled here: add the go_home step after it in a routine.
+label = "Enter Game"
+steps = [
+  "wait screens/notice 180",
+  "tap 540 1800",
+  "wait screens/start",
+  "tap screens/start",
+]

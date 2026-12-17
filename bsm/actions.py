@@ -1,0 +1,252 @@
+"""Actions: named lists of steps, one file each in config/actions/<name>.toml.
+
+Made with Record action in the UI, or written by hand:
+
+    label = "Enter game"
+    steps = [
+      "wait screens/notice 180",
+      "tap 540 1800",
+    ]
+
+The built-in steps launch, go_home and close_game (bsm/steps.py) are actions
+too, so routines can mix them with recorded ones. Every file is checked when
+loaded, so typos show up before a run.
+
+Steps (ID = template id like buttons/x; a number at the end of wait/home = timeout in seconds):
+  wait ID [ID ...] [SECONDS]      wait until any of them is visible
+  tap ID                          wait for ID and tap its center
+  tap X Y                         tap a fixed point (or a layout.toml key like nav.city)
+  tap? ID                         tap ID if it's visible now, otherwise go on
+  gone ID                         wait until ID is no longer visible
+  swipe up|down|left|right [X Y]  drag that way from X Y (default: center) until the list ends
+  back                            Android back button
+  home [SECONDS]                  close popups until the home screen is clean
+  sleep SECONDS                   (prefer wait; use only when there is nothing to wait for)
+  repeat N: STEP                  do STEP N times
+  while ID: STEP                  do STEP as long as ID is visible
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import nav, vision
+from .config import ACTIONS_DIR, NAME_PATTERN, read_folder, write_list_file
+from .session import DIRECTIONS, Session
+from .steps import STEPS, label
+
+Step = Callable[[Session], None]
+
+WHILE_LIMIT = 50  # safety stop for `while`
+
+
+@dataclass(frozen=True)
+class Action:
+    name: str
+    label: str
+    run: Step
+    lines: tuple[str, ...] = ()  # steps as written; empty for built-ins
+    builtin: bool = False
+
+
+def load_actions() -> dict[str, Action]:
+    """Built-in steps first, then config/actions/*.toml by name."""
+    found = {name: Action(name, label(name), fn, builtin=True) for name, fn in STEPS.items()}
+    for name, data in read_folder(ACTIONS_DIR).items():
+        where = f"config/actions/{name}.toml"
+        if name in found:
+            raise ValueError(f"{where}: '{name}' is a built-in step. Rename the file")
+        if not NAME_PATTERN.fullmatch(name):
+            raise ValueError(f"{where}: use lowercase letters, digits and _ in the file name")
+        lines = tuple(data.get("steps", []))
+        steps = []
+        for line in lines:
+            try:
+                steps.append((line, parse(line)))
+            except ValueError as error:
+                raise ValueError(f"{where} '{line}': {error}") from None
+        found[name] = Action(name, data.get("label", label(name)), run_steps(name, steps), lines)
+    return found
+
+
+def run_steps(name: str, steps: list[tuple[str, Step]]) -> Step:
+    def run(s: Session) -> None:
+        with s.within(f"action {name}"):
+            for i, (line, step) in enumerate(steps, start=1):
+                s.log(f"  {line}")
+                with s.within(f"step {i} '{line}'"):
+                    step(s)
+
+    return run
+
+
+def save_action(name: str, title: str, lines: list[str]) -> Path:
+    for line in lines:
+        parse(line)  # never write a file that won't load
+    path = ACTIONS_DIR / f"{name}.toml"
+    write_list_file(path, title, "steps", lines)
+    return path
+
+
+# -- parsing ---------------------------------------------------------------
+
+
+def parse(line: str) -> Step:
+    verb, _, rest = line.strip().partition(" ")
+    if verb in LOOPS:
+        head, colon, body = rest.partition(":")
+        if not colon or not body.strip():
+            raise ValueError(f"use '{verb} ...: STEP'")
+        return LOOPS[verb](head.split(), parse(body))
+    if verb not in WORDS:
+        raise ValueError(f"unknown step '{verb}'. Known: {', '.join([*WORDS, *LOOPS])}")
+    return WORDS[verb](rest.split())
+
+
+def template_ids(args: list[str], count: int | None = 1) -> list[str]:
+    if not args or (count and len(args) != count):
+        raise ValueError("expects " + ("a template id" if count == 1 else "template ids"))
+    for template_id in args:
+        vision.check_id(template_id)
+    return args
+
+
+def numbers(args: list[str], count: int, kind: type = int) -> list:
+    try:
+        values = [kind(a) for a in args]
+    except ValueError:
+        values = []
+    if len(values) != count:
+        raise ValueError(f"expects {count} number{'s' if count > 1 else ''}")
+    return values
+
+
+def split_timeout(args: list[str]) -> tuple[list[str], float | None]:
+    """A trailing number is a timeout in seconds."""
+    if args:
+        try:
+            return args[:-1], float(args[-1])
+        except ValueError:
+            pass
+    return args, None
+
+
+def tap(args: list[str]) -> Step:
+    if len(args) == 1 and "/" in args[0]:
+        (template_id,) = template_ids(args)
+
+        def step(s: Session) -> None:
+            s.tap_on(template_id)
+            s.settle()
+    elif len(args) == 1 and "." in args[0]:
+        key = args[0]
+
+        def step(s: Session) -> None:
+            s.tap(*s.layout(key))
+            s.settle()
+    elif len(args) == 2:
+        x, y = numbers(args, 2)
+
+        def step(s: Session) -> None:
+            s.tap(x, y)
+            s.settle()
+    else:
+        raise ValueError("expects a template id, a layout key or X Y")
+    return step
+
+
+def tap_if_visible(args: list[str]) -> Step:
+    (template_id,) = template_ids(args)
+
+    def step(s: Session) -> None:
+        s.require(template_id)
+        m = s.find(template_id)
+        if m:
+            s.tap(*m.center)
+            s.settle()
+        else:
+            s.log(f"  ({template_id} not visible, skipped)")
+
+    return step
+
+
+def wait(args: list[str]) -> Step:
+    args, timeout = split_timeout(args)
+    ids = template_ids(args, count=None)
+    return lambda s: s.wait_for(*ids, timeout=timeout)
+
+
+def gone(args: list[str]) -> Step:
+    (template_id,) = template_ids(args)
+    return lambda s: s.wait_gone(template_id)
+
+
+def back(args: list[str]) -> Step:
+    if args:
+        raise ValueError("takes no arguments")
+
+    def step(s: Session) -> None:
+        s.device.back()
+        s.settle()
+
+    return step
+
+
+def swipe(args: list[str]) -> Step:
+    if not args or args[0] not in DIRECTIONS:
+        raise ValueError(f"expects a direction ({', '.join(DIRECTIONS)}), optionally followed by X Y")
+    direction = args[0]
+    start = tuple(numbers(args[1:], 2)) if len(args) > 1 else None
+    return lambda s: s.swipe_to_end(direction, start)
+
+
+def home(args: list[str]) -> Step:
+    if len(args) > 1:
+        raise ValueError("takes at most a timeout in seconds")
+    timeout = numbers(args, 1, float)[0] if args else None
+    return lambda s: nav.go_home(s, timeout)
+
+
+def sleep(args: list[str]) -> Step:
+    (seconds,) = numbers(args, 1, float)
+    return lambda s: s.sleep(seconds)
+
+
+def repeat(args: list[str], body: Step) -> Step:
+    (times,) = numbers(args, 1)
+
+    def step(s: Session) -> None:
+        for _ in range(times):
+            body(s)
+
+    return step
+
+
+def while_visible(args: list[str], body: Step) -> Step:
+    (template_id,) = template_ids(args)
+
+    def step(s: Session) -> None:
+        s.require(template_id)
+        for _ in range(WHILE_LIMIT):
+            if not s.find(template_id):
+                return
+            body(s)
+        s.fail(f"{template_id} still visible after {WHILE_LIMIT} rounds")
+
+    return step
+
+
+WORDS: dict[str, Callable[[list[str]], Step]] = {
+    "wait": wait,
+    "tap": tap,
+    "tap?": tap_if_visible,
+    "gone": gone,
+    "swipe": swipe,
+    "back": back,
+    "home": home,
+    "sleep": sleep,
+}
+LOOPS: dict[str, Callable[[list[str], Step], Step]] = {
+    "repeat": repeat,
+    "while": while_visible,
+}

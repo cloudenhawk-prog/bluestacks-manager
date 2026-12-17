@@ -5,4 +5,4 @@ A tool that runs daily routines (guild donation, rewards, area dailies, reaching
 - One click per account (or all accounts): launch, get into the game, finish the daily tasks, close.
 - Recognizes where it is from the screen and recovers from surprises (popups) instead of following fixed timings.
 - Works without the terminal. A simple UI is the main way to use it.
-- Easy to tune (config files) and extend (new screens = new images, new tasks = small independent modules, new routines = config only).
+- Easy to tune (config files) and extend without code: new screens = new images, new actions = recorded in the UI, new routines = lists of actions.

@@ -1,11 +1,10 @@
-"""Steps and tools: single actions on a Session.
+"""Built-in steps and tools: the few things a recording can't express.
 
-- @step: getting in and out of the game (launch, enter, home, close).
-  Each step verifies where it ended up, or calls s.fail.
-- @tool: development helpers.
+- @step: built-in actions (launch, go_home, close_game). They can be used in
+  routines next to recorded actions, and show up as buttons and --run choices.
+- @tool: development helpers (buttons only).
 
-Both show up as buttons in the UI and as --run choices in the CLI.
-Tasks (things to do from home) are defined in config/tasks.toml (bsm/tasks.py).
+Everything else is a recorded action in config/actions/ (bsm/actions.py).
 """
 
 from collections.abc import Callable
@@ -45,19 +44,17 @@ def screenshot(s: Session) -> None:
 
 @tool
 def whats_on_screen(s: Session) -> None:
-    """Score every template against the current screen. Use to tune thresholds."""
+    """Score every template against the current screen. Use to tune strictness."""
     s.connect()
     s.capture()
-    matches = sorted((s.match(i) for i in vision.all_ids()), key=lambda m: -m.confidence)
-    for m in matches:
-        mark = "MATCH" if m.found else "     "
-        s.log(f"{mark} {m.confidence:.3f}  color {m.color_diff:5.1f}  {m.id}")
+    for m in sorted((s.match(i) for i in vision.all_ids()), key=lambda m: -m.confidence):
+        s.log(s.describe(m.id))
 
 
 @tool
 def whats_missing(s: Session) -> None:
     """Checklist of templates and layout positions in use, and which still need capturing."""
-    from .checklist import report  # here, not at the top: checklist reads tasks, which imports this module
+    from .checklist import report  # here, not at the top: checklist reads actions, which imports this module
 
     report(s)
 
@@ -78,13 +75,8 @@ def launch(s: Session) -> None:
 
 
 @step
-def enter_game(s: Session) -> None:
-    """Loading, Notice, START and entry popups -> clean home."""
-    nav.go_home(s, timeout=s.settings.timeouts["game_load"])
-
-
-@step
 def go_home(s: Session) -> None:
+    """Close popups until the home screen is clean."""
     nav.go_home(s)
 
 
