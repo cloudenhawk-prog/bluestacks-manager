@@ -1,6 +1,7 @@
 """Template loading and matching. Pure image work, no device access.
 
-A template id is a folder under templates/ (e.g. "nav/home"). Every .png in
+A template id is a folder under images/, named after the action that uses it:
+"<action>/<name>" (e.g. "enter_game/notice", "go_home/close"). Every .png in
 that folder is a variant; the id matches if any variant matches. An optional
 match.toml in the folder overrides how strict matching is for that id:
 
@@ -18,7 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .config import TEMPLATES
+from .config import IMAGES
 
 ID_PATTERN = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)+")
 MATCH_FILE = "match.toml"
@@ -37,11 +38,15 @@ class Match:
 
 
 def all_ids() -> list[str]:
-    return sorted({p.parent.relative_to(TEMPLATES).as_posix() for p in TEMPLATES.rglob("*.png")})
+    return sorted({p.parent.relative_to(IMAGES).as_posix() for p in IMAGES.rglob("*.png")})
 
 
 def exists(template_id: str) -> bool:
-    return any((TEMPLATES / template_id).glob("*.png"))
+    return any((IMAGES / template_id).glob("*.png"))
+
+
+def count(template_id: str) -> int:
+    return len(list((IMAGES / template_id).glob("*.png")))
 
 
 def reload() -> None:
@@ -53,17 +58,17 @@ def reload() -> None:
 @cache
 def load(template_id: str) -> list[tuple[np.ndarray, np.ndarray]]:
     """Return (color, gray) for every variant of a template id."""
-    paths = sorted((TEMPLATES / template_id).glob("*.png"))
+    paths = sorted((IMAGES / template_id).glob("*.png"))
     if not paths:
-        raise FileNotFoundError(f"No templates in {TEMPLATES / template_id}")
+        raise FileNotFoundError(f"No images in {IMAGES / template_id}")
     images = [cv2.imread(str(p), cv2.IMREAD_COLOR) for p in paths]
     return [(img, cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)) for img in images]
 
 
 @cache
 def match_settings(template_id: str) -> dict[str, float]:
-    """Overrides from templates/<id>/match.toml; {} = use the defaults."""
-    path = TEMPLATES / template_id / MATCH_FILE
+    """Overrides from images/<id>/match.toml; {} = use the defaults."""
+    path = IMAGES / template_id / MATCH_FILE
     if not path.is_file():
         return {}
     data = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -77,7 +82,7 @@ def save_match_settings(template_id: str, values: dict[str, float | None]) -> Pa
     """Write match.toml for an id. None = back to the default (key removed)."""
     check_id(template_id)
     merged = {**match_settings(template_id), **values}
-    path = TEMPLATES / template_id / MATCH_FILE
+    path = IMAGES / template_id / MATCH_FILE
     lines = [f"{k} = {merged[k]:g}" for k in MATCH_KEYS if merged.get(k) is not None]
     if lines:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,14 +132,14 @@ def match(
 def check_id(template_id: str) -> None:
     if not ID_PATTERN.fullmatch(template_id):
         raise ValueError(
-            f"Invalid template id '{template_id}'. Use lowercase kind/name, e.g. nav/home"
+            f"Invalid image id '{template_id}'. Use lowercase action/name, e.g. go_home/close"
         )
 
 
 def save_template(template_id: str, image: np.ndarray) -> Path:
     """Add a variant to a template id (creates the folder if new)."""
     check_id(template_id)
-    folder = TEMPLATES / template_id
+    folder = IMAGES / template_id
     folder.mkdir(parents=True, exist_ok=True)
     stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
     path = folder / f"{stamp}.png"

@@ -2,55 +2,76 @@
 
 Everything the bot does in the game is described in files. You make those files from the UI, and no code is needed.
 
-- **Action**: a named list of steps, for example *Enter Game* or *Daily Quest A*. Stored as `config/actions/<name>.toml`.
+- **Action**: a named list of steps, for example *Enter Game* or *Claim Museum Earnings*. It can go through several screens. Stored as `config/actions/<name>.toml`.
 - **Routine**: an ordered list of actions, for example *Minimal Check-in* = Launch + Enter Game + Daily Quest A + Daily Quest B. Stored as `config/routines/<name>.toml`.
-- **Template**: an image the bot looks for, stored as `templates/<kind>/<name>/*.png`. The same images are used for every account.
+- **Image**: a crop the bot looks for, stored in a folder named after the action that uses it: `images/<action>/<name>/*.png`, id `<action>/<name>` (e.g. `enter_game/start`). The same images are used for every account.
+- **Screenshot**: a whole screen, saved by the *Screenshot* tool to `screenshots/`. The bot never looks for those; they're only for reference.
 
 Built-in actions (code in `bsm/steps.py`) can be used in routines like recorded ones:
 
 | Built-in | What it does |
 |----------|--------------|
 | `launch` | Start the BlueStacks instance and the game. Waits for the game process |
-| `go_home` | Close popups until the home screen is clean. Needs `nav/home` and `buttons/close` templates |
+| `go_home` | Close popups until the home screen is clean. Needs the `go_home/tab_home` and `go_home/close` images |
 | `close_game` | Stop the game |
 
 Start the UI with `python -m bsm`.
 
 ## Recording an action
-1. Pick the account and press **● Record action...**. A live view of the device opens. Whatever you do in it happens in the game.
-2. Get the game to where the action should start. It's usually best to start at the screen the previous action ends on.
-3. Build the action from these moves:
+1. Pick the account, press **● Record action...** and name the action, e.g. "Claim Museum Earnings". Its images go to `images/claim_museum_earnings/`. A live view of the device opens.
+2. In **Play** mode (the default), clicks and drags go to the game but are **not recorded**. Use it to get the game to where the action should start. Home is usually best.
+3. For each step, **first pick what it is** under *Next step* (or press 1-5), then do it on the live view:
 
-| You do | Step recorded | Notes |
-|--------|---------------|-------|
-| **Click** | `tap X Y` | Taps that exact point. Hovering shows the device coordinates |
-| **Drag a box** (left button) | depends on the choice in the dialog | Saves the box as a template, then: |
-| ↳ *Wait for it* | `wait screens/...` | Use it to recognize a screen. Box something fixed, like a title |
-| ↳ *Tap it* | `tap buttons/...` | Waits for the button, then taps its center. Better than a fixed point when the button can move |
-| ↳ *Tap it if it's there* | `tap? buttons/...` | For things that are sometimes missing (an already-claimed reward) |
-| ↳ *Only save the image* | nothing | For example, another variant of `buttons/close` |
-| **Right-drag** | `swipe up/down/left/right X Y` | Swipes that way, **all the way**: it repeats until the screen stops moving. The direction is the way the finger moves |
-| **Back** | `back` | Android back button |
-| **Go home** | `home` | Closes popups until home |
-| **Wait...** | `sleep S` | Pause without recognizing anything. Prefer a box + *Wait for it* |
-| **Undo last** | removes the last step | The game itself is not undone |
+| Next step | You do | Step recorded |
+|-----------|--------|---------------|
+| **1 Play** | click / drag | nothing (just plays) |
+| **2 Recognize screen** | drag a box around something fixed, like the title | `wait claim_museum_earnings/screen_1 [SECONDS]` |
+| **3 Tap / swipe** | click | `tap X Y` (that exact point; hover shows the coordinates) |
+| | drag | `swipe up/down/left/right X Y`: swipes **all the way**, repeating until the screen stops moving. The direction is the way the finger moves |
+| **4 Tap image** | drag a box around a button | `tap .../button_1 [SECONDS]`: waits for it, then taps its center. Better than a fixed point when the button can move. Or `tap? ...` if *Skip if it's not there* is ticked |
+| **5 Save image only** | drag a box | nothing. For example another close button for `go_home/close` |
 
-4. Every step runs right away, and it is only recorded if it worked. A failed step shows "That step failed and wasn't recorded" (see the log), and the game state stays as it was.
-5. Press **Done...** and give the action a name, for example "Daily Quest A". It's saved as `config/actions/daily_quest_a.toml`. The action gets its own button, and you can use it in routines.
+   The box modes open a small dialog:
+   - **Name** (optional): defaults to `screen_1`, `button_1`, ... in this action's folder. Type a better name if you like (`museum_title`). Pick an existing id from the list, e.g. `go_home/close`, to add another image to it.
+   - **How closely it must match** (0-1): empty = the default (0.85) or the image's own value.
+   - **Give up after (seconds)**: how long to wait for it. Empty = 30 s. Raise it when a loading screen comes before it.
+   - **Skip if it's not there** (Tap image only): for things that are sometimes missing, like an already-claimed reward.
 
-**Good pattern:** *recognize, then press*. Box the screen's title (Wait for it), then click or box the button. Replaying then waits until the screen is really there instead of tapping too early.
+   After each recorded step it goes back to **Play**, so nothing is recorded by accident.
+4. The buttons are always recorded: **Back** (`back`), **Go home** (`home`), **Wait...** (`sleep S`, a fixed pause; prefer Recognize screen). **Undo last** removes the last step (the game itself is not undone).
+5. Every step runs right away, and it is only recorded if it worked. A failed step shows "That step failed and wasn't recorded" (see the log), and the game state stays as it was.
+6. Press **Done (save)**. It's saved as `config/actions/claim_museum_earnings.toml`, gets its own button, and you can use it in routines.
 
-**Template ids** are `kind/name`, lowercase, words joined with `_`:
+**Good pattern:** *recognize, then press*. Recognize screen (box the title), then Tap image or Tap. Replaying then waits until the screen is really there instead of tapping too early, so loading times don't matter.
 
-| Kind | For | Examples |
-|------|-----|----------|
-| `screens/<area>` | proof that a page is open (crop its title) | `screens/guild`, `screens/notice` |
-| `buttons/<area>_<what>` | something to tap | `buttons/guild_donate` |
-| `buttons/close` | the close button of **any** popup, one image per popup | |
-| `nav/<tab>` | a bottom-menu tab while it's selected | `nav/home` |
-| `done/<area>_<what>` | the "already done" look | `done/guild_donate` |
+Example: *Claim Museum Earnings*
+```toml
+label = "Claim Museum Earnings"
+steps = [
+  "tap 700 1850",                              # 3 Tap: City tab
+  "wait claim_museum_earnings/city_title",       # 2 Recognize screen
+  "tap claim_museum_earnings/museum",            # 4 Tap image
+  "wait claim_museum_earnings/museum_title 60",  # 2 Recognize screen, give up after 60 s (loading)
+  "tap? claim_museum_earnings/claim",            # 4 Tap image, skip if it's not there
+  "home",                                        # Go home button
+]
+```
 
-If you pick an existing id, the box is added as another image under it. Any image matching counts.
+### Where images go
+```
+images/
+  enter_game/          images used by the Enter Game action
+    notice/1.png
+    start/1.png
+  go_home/             images the built-in Go home needs
+    close/*.png        close button of any popup, one image per popup
+    tab_home/*.png     the bottom-menu Home tab while it's selected
+    tab_city/*.png     ...one per tab: tab_village, tab_fellows, tab_city, tab_inventory
+  claim_museum_earnings/
+    museum_title/*.png
+    ...
+```
+Each folder under an action is one image id. More `.png` files in it are variants: any of them matching counts. Images can be shared: an action may use `go_home/close` or another action's image.
 
 **How to crop:** small, fixed and unique, such as a title, an icon or a button label. Leave out backgrounds, timers, numbers, glow and red dots.
 
@@ -65,7 +86,7 @@ The routine gets a button in the Routines row.
 
 Running a routine:
 - Actions run in order.
-- If one fails, a failure report is written. The bot then goes home and continues with the next action. Going home needs `nav/home`; without that template, the routine stops at the failure.
+- If one fails, a failure report is written. The bot then goes home and continues with the next action. Going home needs `go_home/tab_home`; without that image, the routine stops at the failure.
 - The summary lists what was done and what failed.
 
 `Enter Game` ends right after tapping START, while popups may still be open. Put `go_home` after it unless the next action handles those popups itself. Example:
@@ -79,7 +100,7 @@ actions = ["launch", "enter_game", "go_home", "daily_quest_a", "daily_quest_b"]
 Each template is matched by shape (confidence 0–1, higher means more similar) and by average color (difference 0–255).
 
 - **Defaults** come from `config/settings.toml` `[matching]`: `threshold = 0.85` and `color_tolerance = 20`.
-- **Per template:** **Match strictness...** in the UI. You can also set a threshold in the box dialog while recording. Either way it's saved as `templates/<id>/match.toml`:
+- **Per template:** **Match strictness...** in the UI. You can also set a threshold in the box dialog while recording. Either way it's saved as `images/<id>/match.toml`:
   ```toml
   threshold = 0.8          # missing = default
   color_tolerance = 30     # missing = default
@@ -104,9 +125,9 @@ A failed step writes a report to `failures/<time>.txt`, with the screenshot next
 
 | Section | Tells you |
 |---------|-----------|
-| first line | what failed, e.g. `Timed out after 20s waiting for screens/guild` |
+| first line | what failed, e.g. `Timed out after 20s waiting for claim_museum_earnings/museum_title` |
 | Account | the account, instance and device |
-| Where | routine > action > step, e.g. `routine minimal_checkin > action daily_quest_a > step 3 'tap buttons/guild'` |
+| Where | routine > action > step, e.g. `routine minimal_checkin > action claim_museum_earnings > step 3 'tap claim_museum_earnings/museum'` |
 | Matching | the defaults, and how far matching was loosened at the end |
 | Screen | the saved screenshot, so you can see what the game showed |
 | Waiting for | the templates that were expected, their confidence and color diff against what they need, and why they didn't match (shape or color) |
@@ -116,8 +137,8 @@ A failed step writes a report to `failures/<time>.txt`, with the screenshot next
 
 Typical fixes:
 - **Shape close but just below the threshold:** lower the template's threshold, or capture another image of it.
-- **Color too different:** the screen was dimmed, probably by a popup on top. Add that popup's close button, or add `home`/`tap? buttons/close` before the step.
-- **The expected screen isn't on the screenshot at all:** a step before it went wrong, or the game took longer. Add a `wait` with a longer timeout.
+- **Color too different:** the screen was dimmed, probably by a popup on top. Add that popup's close button, or add `home`/`tap? go_home/close` before the step.
+- **The expected screen isn't on the screenshot at all:** a step before it went wrong, or the game took longer. Give the `wait` a longer timeout (`wait ID 60`).
 
 ## Editing the files by hand
 Actions are plain TOML and can be edited in any editor. Typos are caught when the files load, and the UI shows the error in red.
@@ -125,19 +146,19 @@ Actions are plain TOML and can be edited in any editor. Typos are caught when th
 ```toml
 label = "Enter Game"
 steps = [
-  "wait screens/notice 180",   # the game is loaded once the Notice is up
-  "tap 540 1800",              # close the Notice
-  "wait screens/start",
-  "tap screens/start",
+  "wait enter_game/notice 180",   # the game is loaded once the Notice is up
+  "tap 540 1800",                 # close the Notice
+  "wait enter_game/start",
+  "tap enter_game/start",
 ]
 ```
 
-Step words (ID = template id; a number at the end of `wait`/`home` = timeout in seconds):
+Step words (ID = image id `<action>/<name>`; a number at the end of `wait`/`tap ID`/`home` = give up after that many seconds, default 30 from `[timeouts] screen`):
 
 | Step | Does |
 |------|------|
 | `wait ID [ID ...] [SECONDS]` | wait until any of them is visible |
-| `tap ID` | wait for ID, then tap its center |
+| `tap ID [SECONDS]` | wait for ID, then tap its center |
 | `tap X Y` / `tap nav.city` | tap a fixed point, or a point from layout.toml |
 | `tap? ID` | tap ID if it's visible now, otherwise go on |
 | `gone ID` | wait until ID is no longer visible |

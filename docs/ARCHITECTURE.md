@@ -14,8 +14,8 @@ bsm/
   steps.py       @step built-in actions (launch, go_home, close_game) and @tool dev helpers
   actions.py     the step interpreter; loads/saves config/actions/*.toml
   routines.py    loads/saves config/routines/*.toml; run(), run_routine()
-  recorder.py    Record action window (live mirror → steps → action file)
-  checklist.py   which templates/layout keys are in use vs. captured (What's missing, id suggestions)
+  recorder.py    Record action window (live mirror; pick a step mode, then click/drag → steps → action file)
+  checklist.py   which images/layout keys are in use vs. captured (What's missing, id suggestions)
   ui.py          Tkinter UI. Buttons are generated from routines, actions and tools
   __main__.py    `python -m bsm` (UI) or headless (--account/--routine/--run)
 config/
@@ -24,9 +24,9 @@ config/
   layout.toml           fixed positions: nav tabs, search regions
   actions/<name>.toml   one action each: label + steps
   routines/<name>.toml  one routine each: label + action names
-templates/<kind>/<name>/*.png         reference images (same for all accounts)
-templates/<kind>/<name>/match.toml    optional strictness for that template
-screenshots/            reference shots (notice, start, loading); timestamped saves are gitignored
+images/<action>/<name>/*.png        reference images, id "<action>/<name>" (same for all accounts)
+images/<action>/<name>/match.toml   optional strictness for that image
+screenshots/            whole-screen reference shots (notice, start, loading); timestamped saves are gitignored
 failures/               failure reports (.txt + .png), gitignored
 docs/                   GOAL, STATUS, STEPS, USAGE, this file
 ```
@@ -34,17 +34,17 @@ Dependencies point downward only: ui → recorder/routines → actions → steps
 
 ## Concepts
 - **Action**: something to do, as a named list of steps. It is either recorded or hand-written (`config/actions/<name>.toml`), or built-in (`@step` in steps.py: `launch`, `go_home`, `close_game`). Recorded names may not reuse a built-in name.
-- **Routine**: an ordered list of action names (`config/routines/<name>.toml`). After a failed action it goes home and carries on if `nav/home` exists; otherwise it stops.
+- **Routine**: an ordered list of action names (`config/routines/<name>.toml`). After a failed action it goes home and carries on if `go_home/tab_home` exists; otherwise it stops.
 - **Tool**: dev helper (Screenshot, What's on screen, What's missing). Buttons and `--run` only, never in routines.
-- **Template**: a folder of images under `templates/`, matched by id `kind/name`.
+- **Image** (template in the code): a folder of png variants under `images/`, matched by id `<action>/<name>`. The folder is the action that recorded it, so you can see what belongs to what. Ids used by built-ins live under `go_home/` (`nav.CLOSE`, `nav.tab_id()`). Any action may use any id.
 
 Every file is re-read on each run and on every UI refresh, and is validated on load (unknown step words, bad ids, unknown actions in a routine).
 
 ## Where things are defined
 | What | Where |
 |------|-------|
-| How a button/screen looks | images in `templates/<kind>/<name>/` |
-| How strictly one template must match | `templates/<kind>/<name>/match.toml` (else `[matching]` defaults) |
+| How a button/screen looks | images in `images/<action>/<name>/` |
+| How strictly one image must match | `images/<action>/<name>/match.toml` (else `[matching]` defaults) |
 | What to tap/wait for, in which order | `config/actions/<name>.toml` (recorded) |
 | Which actions run together | `config/routines/<name>.toml` |
 | Fixed positions, search regions | `config/layout.toml` |
@@ -55,15 +55,17 @@ The step words are listed in USAGE.md and at the top of `bsm/actions.py`. If an 
 
 ## Recorder
 - The window mirrors the device by taking a screenshot every `poll_interval` on a worker thread.
-- Mouse input is turned into a step line (`tap X Y`, `swipe DIR X Y`, `wait ID`, ...).
+- The action is named first (`ui.record`), so its folder `images/<action>/` is known before any image is saved.
+- The user picks a mode before acting (`MODES` in recorder.py): Play (not recorded), Recognize screen, Tap / swipe, Tap image, Save image only. Only Recognize/Tap/Tap image produce steps; after one is recorded the mode goes back to Play. Back/Go home/Wait... buttons are always recorded.
+- Mouse input is turned into a step line (`tap X Y`, `swipe DIR X Y`, `wait ID [S]`, `tap ID [S]`, `tap? ID`).
 - That line runs through the same `parse()` used for playback. It is only recorded if it succeeds, so a recorded action replays the way it was recorded.
-- Templates are cropped from the frame that was shown when the drag started.
+- Images are cropped from the frame that was shown when the drag started. Unnamed ones get `screen_N` / `button_N` / `image_N` (`next_free`).
 - We don't hook clicks inside BlueStacks: the mirror gives exact device coordinates and needs no OS-specific code.
 
 ## Recognizing screens and buttons
-- **Template = folder, variants = images.** `templates/buttons/close/` can hold many images. The id matches if any of them does.
+- **Image = folder, variants = pngs.** `images/go_home/close/` can hold many images. The id matches if any of them does.
 - **Anchor on fixed UI, not scenery.** Crop small, static elements (tab, title, button). The tight "TAP TO START" crop scores 0.999. A wider crop with background scored 0.91.
-- **Search regions:** `[regions]` in layout.toml limits where an id is searched, keyed by id or prefix (`nav` covers all `nav/*`).
+- **Search regions:** `[regions]` in layout.toml limits where an id is searched, keyed by id or prefix (`go_home` covers all `go_home/*`).
 - **Order matters:** `wait a b` returns the first id that's visible, in the order given. `HANDLERS` is checked top to bottom.
 
 ### Matching
@@ -95,7 +97,7 @@ When something is found only at a loosened level, the log suggests a `match.toml
 
 ## Conventions
 - **Docs are the source of truth.** Update STATUS.md and STEPS.md when something lands or something new is learned about the game. Keep GOAL.md stable.
-- **Nothing per account.** All accounts look the same: one set of templates, actions and routines.
+- **Nothing per account.** All accounts look the same: one set of images, actions and routines.
 - **Wait on screens, not on time.** Recognize, then press. Use `sleep` only when there's nothing to wait for.
 - **Re-runnable.** Running something already done must pass (`tap?` for things that disappear once used).
 - **Missing data fails clearly.** A missing template or layout key stops with a message naming it.
@@ -113,5 +115,5 @@ When something is found only at a loosened level, the log suggests a `match.toml
   - `test_session.py`: loosening, failure report contents, cancelling.
   - `test_flows.py`: Enter Game on the reference screenshots, go_home with popups and tabs, routine recovery, `run()`.
   - `test_cli.py`: `python -m bsm` arguments. The UI import check is skipped where there's no Tk.
-  - Everything runs in a sandbox (`tests/conftest.py`). Templates, actions and routines are temp copies, and reports go to a temp folder, so the real files are never changed.
+  - Everything runs in a sandbox (`tests/conftest.py`). Images, actions and routines are temp copies, and reports go to a temp folder, so the real files are never changed.
   - `FakeDevice` plays a list of screens, and its `on_tap` can switch screens like the game would. `screen()`/`noise()` build synthetic screens, and `dim()` imitates a popup overlay.

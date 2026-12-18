@@ -8,7 +8,7 @@ adb = 'C:\Program Files\BlueStacks_nxt\HD-Adb.exe'
 package = "com.iskslowtest.mislen"
 
 [matching]
-# Defaults for every template. Override one template with templates/<id>/match.toml
+# Defaults for every image. Override one image with images/<action>/<name>/match.toml
 # (UI: "Match strictness...", or the field in the Record action box dialog).
 # Shape similarity (0-1) a template needs to count as found. Higher = stricter.
 threshold = 0.85

@@ -66,7 +66,7 @@ def run(account: Account, action: Callable[[Session], object], cancel: threading
 
 def run_routine(s: Session, routine: Routine) -> bool:
     """Run the actions in order. After a failure, go home and carry on
-    (needs nav/home); without it, the routine stops there."""
+    (needs the go_home/tab_home image); without it, the routine stops there."""
     s.log(f"== {routine.label}")
     actions = load_actions()
     done, failed = [], []
@@ -82,7 +82,7 @@ def run_routine(s: Session, routine: Routine) -> bool:
             s.log(f"Action failed: {error}")
             failed.append(name)
         if not vision.exists(nav.HOME):
-            s.log(f"Can't recover without a nav/home template. Not run: {', '.join(routine.actions[i + 1:]) or '-'}")
+            s.log(f"Can't recover without a {nav.HOME} image. Not run: {', '.join(routine.actions[i + 1:]) or '-'}")
             break
         nav.go_home(s)
 

@@ -1,4 +1,4 @@
-"""The real files in config/ and templates/ load and fit together.
+"""The real files in config/ and images/ load and fit together.
 
 These catch typos and missing pieces before a run on the device does.
 """
@@ -68,7 +68,9 @@ def test_every_template_is_valid():
 def test_enter_game_is_notice_then_start():
     action = load_actions()["enter_game"]
     assert action.label == "Enter Game"
-    assert action.lines == ("wait screens/notice 180", "tap 540 1800", "wait screens/start", "tap screens/start")
+    assert action.lines == (
+        "wait enter_game/notice 180", "tap 540 1800", "wait enter_game/start", "tap enter_game/start"
+    )
 
 
 def test_start_game_routine():

@@ -131,8 +131,8 @@ class Session:
         missing = [i for i in ids if not vision.exists(i)]
         if missing:
             self.fail(
-                f"No template yet for {', '.join(missing)}. "
-                "Capture one in Record action (drag a box, 'Only save the image')"
+                f"No image yet for {', '.join(missing)}. "
+                "Capture one in Record action ('Save image only', then drag a box)"
             )
 
     # -- seeing ---------------------------------------------------------
@@ -249,7 +249,7 @@ class Session:
     def describe(self, template_id: str) -> str:
         """How a template scores on the last frame, and why it does or doesn't match."""
         if not vision.exists(template_id):
-            return f"  {template_id:28} NO IMAGES (templates/{template_id} is empty)"
+            return f"  {template_id:28} NO IMAGES (images/{template_id} is empty)"
         m = self.match(template_id)
         threshold, color = self.limits(template_id)
         if m.found:

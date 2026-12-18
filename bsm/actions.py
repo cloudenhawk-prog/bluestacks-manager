@@ -4,7 +4,7 @@ Made with Record action in the UI, or written by hand:
 
     label = "Enter game"
     steps = [
-      "wait screens/notice 180",
+      "wait enter_game/notice 180",
       "tap 540 1800",
     ]
 
@@ -12,9 +12,10 @@ The built-in steps launch, go_home and close_game (bsm/steps.py) are actions
 too, so routines can mix them with recorded ones. Every file is checked when
 loaded, so typos show up before a run.
 
-Steps (ID = template id like buttons/x; a number at the end of wait/home = timeout in seconds):
+Steps (ID = image id <action>/<name>, e.g. enter_game/start; a number at the end of
+wait/tap/home = how long to wait before giving up, in seconds):
   wait ID [ID ...] [SECONDS]      wait until any of them is visible
-  tap ID                          wait for ID and tap its center
+  tap ID [SECONDS]                wait for ID and tap its center
   tap X Y                         tap a fixed point (or a layout.toml key like nav.city)
   tap? ID                         tap ID if it's visible now, otherwise go on
   gone ID                         wait until ID is no longer visible
@@ -132,11 +133,12 @@ def split_timeout(args: list[str]) -> tuple[list[str], float | None]:
 
 
 def tap(args: list[str]) -> Step:
-    if len(args) == 1 and "/" in args[0]:
-        (template_id,) = template_ids(args)
+    if args and "/" in args[0]:
+        rest, timeout = split_timeout(args)
+        (template_id,) = template_ids(rest)
 
         def step(s: Session) -> None:
-            s.tap_on(template_id)
+            s.tap_on(template_id, timeout)
             s.settle()
     elif len(args) == 1 and "." in args[0]:
         key = args[0]

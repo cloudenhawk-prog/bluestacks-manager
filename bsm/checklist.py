@@ -24,9 +24,9 @@ def words_in_actions(pattern: re.Pattern) -> dict[str, str]:
 def templates() -> dict[str, str]:
     """Every template id in use -> what to crop."""
     needed = {
-        "buttons/close": "close button of a popup (X, Confirm, ...). Same id for all popups, one image each",
+        nav.CLOSE: "close button of a popup (X, Confirm, ...). Same id for all popups, one image each",
         **{
-            f"nav/{tab}": f"{tab.capitalize()} tab in the bottom menu while it's selected (crop just the tab)"
+            nav.tab_id(tab): f"{tab.capitalize()} tab in the bottom menu while it's selected (crop just the tab)"
             for tab in nav.TABS
         },
     }
@@ -45,7 +45,7 @@ def layout_keys() -> dict[str, str]:
 
 
 def image_count(template_id: str) -> int:
-    return len(list((vision.TEMPLATES / template_id).glob("*.png")))
+    return vision.count(template_id)
 
 
 def layout_value(layout: dict, key: str):
@@ -68,7 +68,7 @@ def template_choices() -> dict[str, str]:
 
 
 def report(s: Session) -> None:
-    s.log("Templates (Record action: drag a box):")
+    s.log("Images (Record action: 'Save image only', then drag a box):")
     for template_id, hint in templates().items():
         n = image_count(template_id)
         mark = f"[x] {n} image{'s' if n > 1 else ''}" if n else "[ ] missing"

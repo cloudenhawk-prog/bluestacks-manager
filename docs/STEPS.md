@@ -16,7 +16,7 @@ launch ──► enter_game ──► go_home ──► action ──► action 
 
 ## Home
 - **Home is the hub.** Returning there is how we recover.
-- **Detected by the bottom menu only.** `nav/<tab>` is a crop of that tab while it's *selected*.
+- **Detected by the bottom menu only.** `go_home/tab_<tab>` is a crop of that tab while it's *selected*.
 - A popup dims the menu, and the color check rejects that. So home means home with nothing on top.
 - Bottom tabs: Home, Village, Fellows, City, Inventory. Positions go in [config/layout.toml](../config/layout.toml) under `[nav]`.
 
@@ -25,19 +25,19 @@ launch ──► enter_game ──► go_home ──► action ──► action 
 
 | Seen | Action |
 |------|--------|
-| `nav/home` | done |
-| `buttons/close` (any variant) | tap it |
-| `nav/<other tab>` | tap `nav.home` |
+| `go_home/tab_home` | done |
+| `go_home/close` (any variant) | tap it |
+| `go_home/tab_<other tab>` | tap `nav.home` |
 | nothing known | wait, loosening matching as time passes; fail with a report after the timeout |
 
-To teach it a new popup, add its close button as another `buttons/close` image (recorder: box → *Only save the image*).
+To teach it a new popup, add its close button as another `go_home/close` image (recorder: *5 Save image only*, box it, pick `go_home/close` from the list).
 
 ## Actions
 | Action | Status |
 |--------|--------|
 | `launch` (built-in) | 🧪 |
 | `enter_game` (recorded file) | 🧪 Notice + START verified on screenshots |
-| `go_home` (built-in) | 🧪 needs `nav/home`, `buttons/close` and `[nav]` positions |
+| `go_home` (built-in) | 🧪 needs `go_home/tab_home`, `go_home/close` and `[nav]` positions |
 | `close_game` (built-in) | 🧪 |
 
 ### To record
@@ -59,7 +59,7 @@ Each needs a path from home, the presses, and a way to see that it's done.
 
 ## Known game behavior
 - The Notice popup **always** appears once the game has loaded. If it isn't visible yet, the game is still loading.
-- Notice and START look the same for every account, so there is one shared template each.
+- Notice and START look the same for every account, so there is one shared image each.
 - Tapping (540, 1800) closes the Notice and shows START ("TAP TO START").
 - After START comes a series of popups (events, deals) that varies, then home.
 - Home: bottom menu with Home, Village, Fellows, City, Inventory. The selected tab looks different. Many event icons at the top.
@@ -69,22 +69,22 @@ How to record, crop and name things: [USAGE.md](USAGE.md).
 
 | Tool button | What it does |
 |-------------|--------------|
-| **● Record action...** | Live view. Click/box/right-drag to make steps and templates. Done saves the action |
-| **Match strictness...** | Threshold and color tolerance per template |
-| **What's missing** | Every template and layout position in use, with [x] or [ ] |
-| **What's on screen** | Scores every template on the current screen |
-| **Screenshot** | Saves the screen to `screenshots/` |
+| **● Record action...** | Name the action, then a live view. Pick a step type (1-5), then click/drag. Done saves the action |
+| **Match strictness...** | Threshold and color tolerance per image |
+| **What's missing** | Every image and layout position in use, with [x] or [ ] |
+| **What's on screen** | Scores every image on the current screen |
+| **Screenshot** | Saves the whole screen to `screenshots/` (reference only) |
 
 ### Part 1: home (needed before anything else)
-- [x] `screens/notice`, `screens/start` (used by `enter_game`)
-- [ ] Run *Start game*. Open the recorder, close the popups by clicking, and box each close button → `buttons/close` (*Only save the image*).
-- [ ] On home with nothing open, box the **selected** Home tab → `nav/home` (*Only save the image*). Hover over the tab and copy the coordinates into layout.toml `[nav]` as `home = [x, y]`.
-- [ ] Same for the other tabs → `nav/village`, `nav/fellows`, `nav/city`, `nav/inventory`, plus their `[nav]` lines.
-- [ ] With a popup open, run What's on screen. `nav/home` must **not** match.
-- [ ] Cancel the recorder (nothing to save) and run *Go home* from another tab. It should end with "Home".
+- [x] `enter_game/notice`, `enter_game/start` (used by `enter_game`)
+- [ ] Run *Start game*. Open the recorder (any name, e.g. "Setup"), close the popups in Play mode, and for each one: *5 Save image only*, box the close button, pick `go_home/close`.
+- [ ] On home with nothing open: *5 Save image only*, box the **selected** Home tab, pick `go_home/tab_home`. Hover over the tab and copy the coordinates into layout.toml `[nav]` as `home = [x, y]`.
+- [ ] Same for the other tabs → `go_home/tab_village`, `go_home/tab_fellows`, `go_home/tab_city`, `go_home/tab_inventory`, plus their `[nav]` lines.
+- [ ] With a popup open, run What's on screen. `go_home/tab_home` must **not** match.
+- [ ] Cancel the recorder (images stay, nothing else is saved) and run *Go home* from another tab. It should end with "Home".
 
 ### Part 2: per action
-Start at home, press Record, and do the task: box the screen title (*Wait for it*), click or box the buttons, then Done → name it. Add it to a routine and run it.
+Start at home, press Record, name it (e.g. "Claim Museum Earnings"), and do the task: *2 Recognize screen* + box the title, then *4 Tap image* + box the button (or *3 Tap*), and so on. Done saves it. Add it to a routine and run it.
 
 ## Open questions (❓)
 - Which reward places, and where is each one?

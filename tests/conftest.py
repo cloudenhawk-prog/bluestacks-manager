@@ -1,6 +1,6 @@
 """Shared test setup. No device, no BlueStacks, no Tk needed.
 
-Every test runs in a sandbox: templates, actions and routines are copies in a
+Every test runs in a sandbox: images, actions and routines are copies in a
 temp folder, failure reports and screenshots go there too, so tests never touch
 the real files. Timings are shortened so waits and timeouts take ~1 s.
 """
@@ -23,10 +23,10 @@ SCREEN_W, SCREEN_H = 1080, 1920
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path, monkeypatch):
     """Point every folder the code writes to at tmp_path (with copies of the real config)."""
-    shutil.copytree(config.TEMPLATES, tmp_path / "templates")
+    shutil.copytree(config.IMAGES, tmp_path / "images")
     shutil.copytree(config.ACTIONS_DIR, tmp_path / "actions")
     shutil.copytree(config.ROUTINES_DIR, tmp_path / "routines")
-    monkeypatch.setattr(vision, "TEMPLATES", tmp_path / "templates")
+    monkeypatch.setattr(vision, "IMAGES", tmp_path / "images")
     monkeypatch.setattr(session, "FAILURES", tmp_path / "failures")
     monkeypatch.setattr(session, "SCREENSHOTS", tmp_path / "screenshots")
     monkeypatch.setattr(actions, "ACTIONS_DIR", tmp_path / "actions")

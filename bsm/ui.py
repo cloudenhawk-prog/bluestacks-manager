@@ -3,7 +3,7 @@ import sys
 import threading
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import font, messagebox, ttk
+from tkinter import font, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from . import vision
@@ -142,7 +142,7 @@ class RoutineDialog(tk.Toplevel):
 
 
 class StrictnessDialog(tk.Toplevel):
-    """Set how closely one template has to match (templates/<id>/match.toml)."""
+    """Set how closely one image has to match (images/<id>/match.toml)."""
 
     def __init__(self, parent: tk.Misc):
         super().__init__(parent)
@@ -385,8 +385,30 @@ class App(tk.Tk):
 
     def record(self) -> None:
         account = self.current_account()
-        self.set_busy(True, f"Recording ({account.name})", stoppable=False)
-        Recorder(self, account, on_close=self.recording_closed)
+        title = simpledialog.askstring(
+            "Record action", "Name of the action (e.g. Claim Museum Earnings).\nIts images go in images/<name>/.",
+            parent=self,
+        )
+        if not title or not title.strip():
+            return
+        name = to_name(title)
+        if not name:
+            messagebox.showerror("Invalid name", "Use letters or digits in the name.", parent=self)
+            return
+        try:
+            existing = load_actions()
+        except ValueError as error:
+            messagebox.showerror("Config error", str(error), parent=self)
+            return
+        if name in existing and existing[name].builtin:
+            messagebox.showerror("Name taken", f"'{name}' is a built-in action. Pick another name.", parent=self)
+            return
+        if name in existing and not messagebox.askyesno(
+            "Replace?", f"Action '{name}' exists. Done will replace its steps. Continue?", parent=self
+        ):
+            return
+        self.set_busy(True, f"Recording {title.strip()} ({account.name})", stoppable=False)
+        Recorder(self, account, name, title.strip(), on_close=self.recording_closed)
 
     def recording_closed(self, saved: str | None) -> None:
         self.set_busy(False, f"Saved action {saved}" if saved else "Idle")

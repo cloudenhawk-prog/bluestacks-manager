@@ -1,7 +1,7 @@
 """Home is the hub: every task starts and ends on a clean home screen.
 
-Where we are is read from the bottom menu only. nav/<tab> is a crop of that
-tab in its *selected* state, so event icons, banners and scenery don't matter.
+Where we are is read from the bottom menu only. go_home/tab_<tab> is a crop of
+that tab in its *selected* state, so event icons, banners and scenery don't matter.
 A popup dims the menu, and the color check then rejects it, so "home visible"
 means "home and nothing on top".
 """
@@ -13,7 +13,14 @@ from . import vision
 from .session import Session
 
 TABS = ("home", "village", "fellows", "city", "inventory")
-HOME = "nav/home"
+CLOSE = "go_home/close"  # close button of any popup, one image per popup
+
+
+def tab_id(tab: str) -> str:
+    return f"go_home/tab_{tab}"
+
+
+HOME = tab_id("home")
 
 Handler = Callable[[Session, vision.Match], None]
 
@@ -31,8 +38,8 @@ def tap_layout(key: str) -> Handler:
 # so adding a template (no code) is usually enough to teach it a new popup.
 # Getting into the game (Notice, START) is the recorded action enter_game.
 HANDLERS: list[tuple[str, Handler]] = [
-    ("buttons/close", tap_match),
-    *[(f"nav/{tab}", tap_layout("nav.home")) for tab in TABS if tab != "home"],
+    (CLOSE, tap_match),
+    *[(tab_id(tab), tap_layout("nav.home")) for tab in TABS if tab != "home"],
 ]
 
 
@@ -83,4 +90,4 @@ def go_home(s: Session, timeout: float | None = None) -> None:
 def open_tab(s: Session, tab: str) -> None:
     """From the bottom menu, switch to a tab and confirm it's selected."""
     s.tap(*s.layout(f"nav.{tab}"))
-    s.wait_for(f"nav/{tab}")
+    s.wait_for(tab_id(tab))

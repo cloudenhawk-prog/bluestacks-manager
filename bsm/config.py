@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 ACTIONS_DIR = CONFIG_DIR / "actions"
 ROUTINES_DIR = CONFIG_DIR / "routines"
-TEMPLATES = ROOT / "templates"
+IMAGES = ROOT / "images"  # images/<action>/<name>/*.png, id = "<action>/<name>"
 SCREENSHOTS = ROOT / "screenshots"
 FAILURES = ROOT / "failures"
 

@@ -88,7 +88,7 @@ def test_failure_report(make_session, sandbox):
     assert "loosened 3/3" in text
     assert "Waiting for:\n  buttons/ok" in text
     assert "no: shape too different" in text
-    assert "screens/notice" in text and "screens/start" in text  # every template is scored
+    assert "enter_game/notice" in text and "enter_game/start" in text  # every template is scored
     assert "  tap 1 2" in text  # log tail
     assert report.with_suffix(".png").exists()
     assert s.where == [], "the Where stack must unwind"

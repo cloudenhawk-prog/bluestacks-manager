@@ -1,6 +1,15 @@
 {
     "chat.tools.terminal.autoApprove": {
         "/tmp/bsm-venv/bin/pip": true,
-        "/tmp/bsm-venv/bin/python": true
+        "/tmp/bsm-venv/bin/python": true,
+        "clear": true,
+        "/^python3 -m py_compile bsm/recorder\\.py && echo COMPILED; sed -n 1,30p bsm/recorder\\.py \\| head -40$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^python3 -m venv /tmp/bsm-venv && /tmp/bsm-venv/bin/pip install -q opencv-python-headless numpy pillow pytest pyflakes 2>&1 \\| tail -3; /tmp/bsm-venv/bin/python -m pytest -q -p no:cacheprovider 2>&1 \\| tail -25$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
     }
 }

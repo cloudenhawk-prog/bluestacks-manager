@@ -11,12 +11,12 @@ T, C = 0.85, 20  # the defaults in settings.toml
 @pytest.mark.parametrize(
     ("template_id", "shot", "expected"),
     [
-        ("screens/notice", "notice", True),
-        ("screens/notice", "start", False),
-        ("screens/notice", "loading", False),
-        ("screens/start", "start", True),
-        ("screens/start", "notice", False),
-        ("screens/start", "loading", False),
+        ("enter_game/notice", "notice", True),
+        ("enter_game/notice", "start", False),
+        ("enter_game/notice", "loading", False),
+        ("enter_game/start", "start", True),
+        ("enter_game/start", "notice", False),
+        ("enter_game/start", "loading", False),
     ],
 )
 def test_reference_screens(shots, template_id, shot, expected):
@@ -24,7 +24,7 @@ def test_reference_screens(shots, template_id, shot, expected):
 
 
 def test_start_button_center(shots):
-    m = vision.match(shots["start"], "screens/start", T, C)
+    m = vision.match(shots["start"], "enter_game/start", T, C)
     assert m.confidence > 0.99
     x, y = m.center
     assert abs(x - 540) < 30 and 1650 < y < 1850  # the "TAP TO START" line near the bottom
@@ -32,7 +32,7 @@ def test_start_button_center(shots):
 
 def test_dimmed_screen_is_rejected_by_color(shots):
     """A popup darkens what's under it. Same shape, so only the color check can tell."""
-    m = vision.match(dim(shots["start"]), "screens/start", T, C)
+    m = vision.match(dim(shots["start"]), "enter_game/start", T, C)
     assert m.confidence > 0.95
     assert m.color_diff > C
     assert not m.found
@@ -61,7 +61,7 @@ def test_template_bigger_than_region_is_skipped():
 
 
 def test_match_settings_round_trip():
-    tid = "screens/start"
+    tid = "enter_game/start"
     assert vision.match_settings(tid) == {}
     vision.save_match_settings(tid, {"threshold": 0.8})
     vision.save_match_settings(tid, {"color_tolerance": 35})
@@ -74,10 +74,10 @@ def test_match_settings_round_trip():
 
 
 def test_match_toml_with_unknown_key_fails_clearly():
-    (vision.TEMPLATES / "screens/start/match.toml").write_text("treshold = 0.8\n")
+    (vision.IMAGES / "enter_game/start/match.toml").write_text("treshold = 0.8\n")
     vision.reload()
     with pytest.raises(ValueError, match="treshold"):
-        vision.match_settings("screens/start")
+        vision.match_settings("enter_game/start")
 
 
 @pytest.mark.parametrize("good", ["nav/home", "buttons/guild_donate", "a/b/c", "done/x1"])

@@ -10,8 +10,8 @@
 # city = [0, 0]
 # inventory = [0, 0]
 
-# Where to search for a template: [x, y, width, height].
-# Key = template id or a prefix of it ("nav" covers nav/home, nav/city, ...).
-# Unset = search the whole screen.
+# Where to search for an image: [x, y, width, height].
+# Key = image id or its action folder ("go_home" covers go_home/close, go_home/tab_home, ...).
+# Use quotes for ids: "go_home/tab_home" = [...]. Unset = search the whole screen.
 [regions]
-# nav = [0, 1700, 1080, 220]
+# "go_home/tab_home" = [0, 1700, 1080, 220]

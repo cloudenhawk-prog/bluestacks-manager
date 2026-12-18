@@ -30,10 +30,10 @@ def test_enter_game(make_session, shots):
 
 def test_enter_game_fails_with_a_report_if_start_never_comes(make_session, shots, sandbox):
     d = FakeDevice(shots["notice"])  # tapping the Notice does nothing
-    with pytest.raises(StepFailed, match="screens/start"):
+    with pytest.raises(StepFailed, match="enter_game/start"):
         load_actions()["enter_game"].run(make_session(d))
     text = reports(sandbox)[0].read_text()
-    assert "Where:    action enter_game > step 3 'wait screens/start'" in text
+    assert "Where:    action enter_game > step 3 'wait enter_game/start'" in text
 
 
 # -- go_home (synthetic home screen) ------------------------------------------
@@ -49,9 +49,9 @@ POPUP = screen((dim(HOME_TAB), *HOME_XY), (CLOSE, *CLOSE_XY))  # home, darkened 
 
 @pytest.fixture
 def hub(settings):
-    add_template("nav/home", HOME_TAB)
-    add_template("nav/city", CITY_TAB)
-    add_template("buttons/close", CLOSE)
+    add_template(nav.HOME, HOME_TAB)
+    add_template(nav.tab_id("city"), CITY_TAB)
+    add_template(nav.CLOSE, CLOSE)
     settings["layout"] = {"nav": {"home": [200, 1860]}}
 
 
@@ -98,12 +98,12 @@ def test_go_home_timeout_report(make_session, hub, sandbox):
     with pytest.raises(StepFailed, match="Couldn't reach home"):
         nav.go_home(make_session(FakeDevice(screen(seed=5))))
     text = reports(sandbox)[0].read_text()
-    assert "Waiting for:\n  nav/home" in text
-    assert "buttons/close" in text
+    assert "Waiting for:\n  go_home/tab_home" in text
+    assert "go_home/close" in text
 
 
 def test_go_home_needs_nav_home(make_session):
-    with pytest.raises(StepFailed, match="No template yet for nav/home"):
+    with pytest.raises(StepFailed, match="No image yet for go_home/tab_home"):
         nav.go_home(make_session(FakeDevice(screen())))
 
 

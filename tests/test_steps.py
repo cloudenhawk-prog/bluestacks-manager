@@ -26,6 +26,7 @@ def button():
         "wait screens/start 30",
         "wait screens/a screens/b 2.5",
         "tap buttons/ok",
+        "tap buttons/ok 60",
         "tap 540 1800",
         "tap nav.city",
         "tap? buttons/ok",
@@ -58,6 +59,8 @@ def test_valid_lines_parse(line):
         "tap 1",
         "tap 1 2 3",
         "tap one two",
+        "tap buttons/ok soon",
+        "tap buttons/ok 1 2",
         "tap? 1 2",
         "gone",
         "swipe",
@@ -112,6 +115,13 @@ def test_tap_template_waits_until_it_appears(make_session, button):
     assert d.taps == [(480, 1040)]
 
 
+def test_tap_template_gives_up_after_its_own_timeout(make_session, button):
+    start = time.monotonic()
+    with pytest.raises(StepFailed, match="Timed out after 0s"):
+        parse("tap buttons/ok 0.3")(make_session(FakeDevice(screen())))
+    assert time.monotonic() - start < 0.9  # the default (1 s in tests) wasn't used
+
+
 def test_tap_if_visible(make_session, button):
     d = FakeDevice(button)
     parse("tap? buttons/ok")(make_session(d))
@@ -141,7 +151,7 @@ def test_wait_timeout_in_seconds(make_session, button):
 
 
 def test_wait_for_missing_template_fails_clearly(make_session):
-    with pytest.raises(StepFailed, match="No template yet for screens/nowhere"):
+    with pytest.raises(StepFailed, match="No image yet for screens/nowhere"):
         parse("wait screens/nowhere")(make_session(FakeDevice(screen())))
 
 
