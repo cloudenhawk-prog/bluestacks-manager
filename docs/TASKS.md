@@ -35,7 +35,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 |------|------|--------|
 | Magic Farm | Quick Harvest, handle farm incidents, Quick Plant, Deliver All on **Trade Orders only** (never standard orders) | ⬜ |
 | Inn | Mini Games > Inn: Auto Serve on, Serve. Special guest (blocks Serve): talk, all dishes, cut scene, SKIP, gift (never Activate), Serve again. "Use Item" (already serving) is only closed | 🧪 |
-| Apothecary | free 2 h idle earning once, claim idle earnings, restock | ⬜ |
+| Apothecary | Details > Quick Idle only while "Free" (Claim only with "First daily attempt is free"), OK; Restock > OK | 🧪 |
 | School | name, educate, graduate as possible | ⬜ |
 | Union Hall | start graduate searches for all available graduates | ⬜ |
 | Field Trip | trigger once (daily quest) | ⬜ |

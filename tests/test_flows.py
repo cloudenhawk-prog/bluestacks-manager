@@ -822,3 +822,44 @@ def test_inn_serves_once(make_session, case):
     assert d.screens[0] is left
     if case == "guest":
         assert (752, 1722) in d.taps, "Auto Serve ticked"
+
+
+# -- Village > Mini Games > Apothecary (screenshots/apothecary/) ---------------------
+
+
+@pytest.mark.parametrize("free", [True, False])
+def test_apothecary_free_idle_and_restock(make_session, free):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left, mg = shot("village/left"), shot("inn/mini_games")
+    a = {n: shot(f"apothecary/{n}") for n in ("main", "details", "details_used", "quick_idle", "restocked")}
+    done: list[str] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if cur is left and abs(x - 990) < 100 and abs(y - 1610) < 40:
+            d.show(mg)
+        elif cur is mg and (x, y) == (788, 716):
+            d.show(a["main"])
+        elif cur is a["main"] and abs(x - 827) < 80 and abs(y - 1082) < 30:
+            d.show(a["details"] if free else a["details_used"])
+        elif cur is a["details"] and abs(x - 926) < 40 and abs(y - 1452) < 50:
+            d.show(a["quick_idle"])
+        elif cur is a["details_used"] and abs(x - 926) < 60 and abs(y - 1460) < 80:
+            raise AssertionError("Quick Idle pressed without Free")
+        elif cur is a["quick_idle"] and abs(x - 750) < 70 and abs(y - 1120) < 30:
+            done.append("claim")
+            d.show(a["details_used"])
+        elif (cur is a["details"] or cur is a["details_used"]) and abs(x - 540) < 60 and abs(y - 1480) < 30:
+            d.show(a["main"])
+        elif cur is a["main"] and abs(x - 932) < 80 and abs(y - 1650) < 50:
+            done.append("restock")
+            d.show(a["restocked"])
+        elif cur is a["restocked"] and abs(x - 540) < 60 and abs(y - 1222) < 30:
+            d.show(a["main"])
+        elif y > 1780:
+            d.show(left)
+
+    d = Game(shot("home"), on_tap=on_tap)
+    load_actions()["apothecary"].run(make_session(d))
+    assert done == (["claim", "restock"] if free else ["restock"])
+    assert d.screens[0] is left

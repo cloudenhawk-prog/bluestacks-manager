@@ -1,0 +1,34 @@
+# Village > Mini Games > Apothecary: the free Quick Idle (2 h of earnings) and a Restock. Starts
+# and ends on the Village tab.
+# - Apothecary card: top row, right.
+# - Details (right, center) > Quick Idle (bottom right hourglass) only while it says "Free".
+#   Its dialog is claimed only with "First daily attempt is free" showing; afterwards the label
+#   shows a gem price and is left alone. OK closes Details.
+# - Restock (bottom right): "Restocked" > OK. No limit; the same dialog when the shelf is full.
+# - The customer with a "!" in the shop is not touched.
+# Reference shots: screenshots/apothecary/.
+label = "Apothecary"
+steps = [
+  "tab village",
+  "sleep 2",
+  "tap mini_games/icon",
+  "wait mini_games/title",
+  "wait apothecary/card",
+  "tap 788 716",                            # Apothecary card > Go
+  "wait apothecary/details",
+  "tap apothecary/details",
+  "wait apothecary/details_title",
+  "sleep 1",
+  "if apothecary/free: tap apothecary/free",
+  "sleep 2",
+  "if apothecary/free_line: tap apothecary/claim",
+  "wait apothecary/details_title",
+  "sleep 1",
+  "tap apothecary/ok",
+  "wait apothecary/restock",
+  "tap apothecary/restock",
+  "wait apothecary/restocked",
+  "tap apothecary/ok",
+  "wait apothecary/restock",
+  "tab village",
+]

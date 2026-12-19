@@ -1,0 +1,3 @@
+# green "Free" under Quick Idle; tap the hourglass above it
+threshold = 0.9
+tap_dy = -95
