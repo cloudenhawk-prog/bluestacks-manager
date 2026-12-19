@@ -1,0 +1,3 @@
+# "!" bubble over a special guest (the guest looks different each time); tap the guest
+threshold = 0.85
+tap_dy = 130

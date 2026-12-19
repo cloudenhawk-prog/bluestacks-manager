@@ -1,0 +1,39 @@
+# Village > Mini Games > Inn: Serve once with Auto Serve on (the daily quest). Starts and ends
+# on the Village tab.
+# - Mini Games: bottom right of the Village view, same spot wherever the view is dragged.
+# - Inn card (top left) > Go. Auto Serve (box under Serve) is ticked if it isn't.
+# - Serve: x/40 (or any max) turns into a timer. Pressed while already serving it opens
+#   "Use Item: Inn Pamphlet": that dialog is only ever closed (X), never Use.
+# - Special guest (rare): a guest with a "!" just above-left of Serve. They block Serve. The "!"
+#   is covered half the time by a bobbing guide arrow, so it's looked for a few seconds.
+#   Guest: talk (Continue) > 2-3 dishes: all pressed quickly (the guess doesn't matter) > talk >
+#   cut scene > story (SKIP) > "Receive a gift" (tap far below; never Activate) > Inn. The scenes
+#   are slow, so they're tapped at a steady pace at Continue's spot until Serve shows again.
+#   Then Serve is pressed again.
+# - Two dishes: tapped at the in-between spots too (untested layout).
+# Reference shots: screenshots/inn/.
+label = "Inn"
+steps = [
+  "tab village",
+  "sleep 2",
+  "tap mini_games/icon",
+  "wait mini_games/title",
+  "wait inn/card",
+  "tap 292 716",                            # Inn card > Go
+  "wait inn/serve",
+  "sleep 2",
+  "unless inn/auto_on: tap 752 1722",
+  "wait inn/auto_on",
+  "tap inn/serve",
+  "sleep 3",
+  "tap? go_home/close",                     # "Use Item": it was already serving
+  # special guest
+  "tap? inn/guest 6",
+  "until inn/select inn/serve: tap? inn/skip inn/gift else 540 1846",
+  "if inn/select: tap 196 1572 365 1572 534 1572 700 1572 870 1572",
+  "until inn/serve: tap? inn/skip inn/gift else 540 1846",
+  "tap inn/serve",                          # again: a guest blocks the first Serve
+  "sleep 3",
+  "tap? go_home/close",                     # "Use Item" when it already served: close, never Use
+  "tab village",
+]

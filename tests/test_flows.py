@@ -756,3 +756,69 @@ def test_building_hires_on_x1(make_session, x10):
     load_actions()["building"].run(make_session(d))
     assert hires == ["x1"] * 6
     assert d.screens[0] is left
+
+
+# -- Village > Mini Games > Inn (screenshots/inn/) -----------------------------------
+
+
+@pytest.mark.parametrize("case", ["normal", "guest", "served"])
+def test_inn_serves_once(make_session, case):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left = shot("village/left")
+    i = {n: shot(f"inn/{n}") for n in (
+        "mini_games", "main", "main_guest", "main_auto_on", "serve_blocked", "guest_talk", "dishes",
+        "cutscene", "story", "gift", "served", "use_item")}
+    state = {"talk": 0, "cut": 0, "served": case == "served"}
+    serves: list[str] = []
+
+    def inn_screen():
+        return i["served"] if state["served"] else i["main"]
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        assert not (cur is i["use_item"] and abs(y - 1250) < 60), "never Use"
+        assert not (cur is i["gift"] and abs(y - 1440) < 50), "never Activate"
+        if cur is left and abs(x - 990) < 100 and abs(y - 1610) < 40:
+            d.show(i["mini_games"])
+        elif cur is i["mini_games"] and (x, y) == (292, 716):
+            d.show(i["main_guest"] if case == "guest" else inn_screen())
+        elif cur is i["main_guest"] and abs(x - 752) < 30 and abs(y - 1722) < 30:
+            d.show(i["main_auto_on"])
+        elif abs(x - 855) < 60 and abs(y - 1500) < 60 and any(cur is i[n] for n in ("main_auto_on", "main", "served")):
+            if cur is i["main_auto_on"]:
+                d.show(i["serve_blocked"])
+            elif state["served"]:
+                d.show(i["use_item"])
+            else:
+                serves.append("serve")
+                state["served"] = True
+                d.show(i["served"])
+        elif cur is i["use_item"] and abs(x - 975) < 40 and abs(y - 578) < 40:
+            d.show(i["served"])
+        elif cur is i["serve_blocked"] and abs(x - 710) < 60 and abs(y - 1440) < 60:
+            d.show(i["guest_talk"])
+        elif cur is i["guest_talk"] and (x, y) == (540, 1846):
+            state["talk"] += 1
+            if state["talk"] == 3:
+                d.show(i["dishes"])
+        elif cur is i["dishes"] and (x, y) == (534, 1572):
+            d.show(i["cutscene"])
+        elif cur is i["cutscene"] and (x, y) == (540, 1846):
+            state["cut"] += 1
+            if state["cut"] == 3:
+                d.show(i["story"])
+        elif cur is i["story"] and abs(x - 950) < 60 and abs(y - 125) < 30:
+            d.show(i["gift"])
+        elif cur is i["gift"] and abs(x - 540) < 100 and abs(y - 1650) < 40:
+            d.show(i["main"])
+        elif y > 1780 and x > 150:
+            d.show(left)
+        elif x < 150 and y > 1800:
+            d.show(left)
+
+    d = Game(shot("home"), on_tap=on_tap)
+    load_actions()["inn"].run(make_session(d))
+    assert serves == ([] if case == "served" else ["serve"])
+    assert d.screens[0] is left
+    if case == "guest":
+        assert (752, 1722) in d.taps, "Auto Serve ticked"

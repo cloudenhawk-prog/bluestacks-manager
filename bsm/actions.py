@@ -16,8 +16,8 @@ Steps (ID = image id <action>/<name>, e.g. enter_game/start; a number at the end
 wait/tap/home = how long to wait before giving up, in seconds):
   wait ID [ID ...] [SECONDS]      wait until any of them is visible
   tap ID [ID...] [SECONDS]         wait for ID (or whichever of several shows first) and tap its center
-  tap X Y                         tap a fixed point (or a layout.toml key like nav.city)
-  tap? ID [ID...] [else X Y]      tap ID (or whichever of several) if visible; otherwise tap X Y, or skip
+  tap X Y [X Y ...]               tap a fixed point (or a layout.toml key like nav.city); several: quick taps in a row
+  tap? ID [ID...] [S] [else X Y]  tap ID (or whichever of several) if visible, looking up to S seconds; otherwise tap X Y, or skip
   gone ID [SECONDS]               wait until ID is no longer visible
   swipe up|down|left|right [X Y]  drag that way from X Y (default: center) until the list ends
   back                            Android back button
@@ -32,6 +32,7 @@ wait/tap/home = how long to wait before giving up, in seconds):
   unless ID: STEP                 do STEP once if ID is NOT visible, otherwise skip it
 """
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -154,14 +155,15 @@ def tap(args: list[str]) -> Step:
         def step(s: Session) -> None:
             s.tap(*s.layout(key))
             s.settle()
-    elif len(args) == 2:
-        x, y = numbers(args, 2)
+    elif len(args) >= 2 and len(args) % 2 == 0:
+        points = numbers(args, len(args))
 
         def step(s: Session) -> None:
-            s.tap(x, y)
+            for i in range(0, len(points), 2):  # several points: quick taps in a row
+                s.tap(points[i], points[i + 1])
             s.settle()
     else:
-        raise ValueError("expects a template id, a layout key or X Y")
+        raise ValueError("expects a template id, a layout key or X Y [X Y ...]")
     return step
 
 
@@ -170,11 +172,16 @@ def tap_if_visible(args: list[str]) -> Step:
     if "else" in args:
         i = args.index("else")
         args, fallback = args[:i], tuple(numbers(args[i + 1:], 2))
+    args, look = split_timeout(args)
     ids = template_ids(args, count=None)
 
     def step(s: Session) -> None:
         s.require(*ids)
         m = s.find(*ids)
+        deadline = time.monotonic() + (look or 0)
+        while not m and time.monotonic() < deadline:  # flickering marker: keep looking
+            s.sleep(0.5)
+            m = s.find(*ids)
         if m:
             s.log(f"Found {m.id} ({m.confidence:.2f})")
             s.tap(*m.center)

@@ -161,8 +161,8 @@ Step words (ID = image id `<action>/<name>`; a number at the end of `wait`/`tap 
 |------|------|
 | `wait ID [ID ...] [SECONDS]` | wait until any of them is visible |
 | `tap ID [ID...] [SECONDS]` | wait for ID, then tap its center. With several IDs: whichever shows first |
-| `tap X Y` / `tap nav.city` | tap a fixed point, or a point from layout.toml |
-| `tap? ID [ID...] [else X Y]` | tap ID (or whichever of several shows) if visible now; otherwise tap X Y if given, else go on. For scenes that advance on any tap but sometimes show a button |
+| `tap X Y` / `tap nav.city` | tap a fixed point, or a point from layout.toml. Several points (`tap X Y X Y X Y`): quick taps in a row, e.g. every dish of a guess |
+| `tap? ID [ID...] [S] [else X Y]` | tap ID (or whichever of several shows) if visible; with S, keep looking up to S seconds (a marker that blinks or gets covered). Otherwise tap X Y if given, else go on. For scenes that advance on any tap but sometimes show a button |
 | `gone ID [SECONDS]` | wait until ID is no longer visible |
 | `swipe up\|down\|left\|right [X Y]` | swipe all the way that way, from X Y (default: the center) |
 | `back` | Android back |
