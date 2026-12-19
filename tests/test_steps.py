@@ -46,6 +46,8 @@ def button():
         "swipe left 900 1000",
         "drag left",
         "drag left 400",
+        "while buttons/ok: tap buttons/ok; sleep 1; back",
+        "repeat 2: if buttons/ok: back; sleep 1",
         "back",
         "home",
         "home 60",
@@ -83,6 +85,8 @@ def test_valid_lines_parse(line):
         "swipe sideways",
         "drag",
         "drag left 1 2",
+        "repeat 2: back; ; back",
+        "repeat 2: back;",
         "tab",
         "tab city",
         "until buttons/ok",
@@ -234,6 +238,12 @@ def test_swipe_direction(make_session, line, expected):
     d = FakeDevice(*moving_then_still(1))
     parse(line)(make_session(d))
     assert d.swipes[0][:4] == expected
+
+
+def test_loop_body_with_several_steps(make_session, button):
+    d = FakeDevice(button)
+    parse("repeat 2: back; back; if buttons/ok: back")(make_session(d))
+    assert d.backs == 6
 
 
 @pytest.mark.parametrize(

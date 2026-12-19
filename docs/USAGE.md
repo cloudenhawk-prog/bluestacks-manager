@@ -175,6 +175,7 @@ Step words (ID = image id `<action>/<name>`; a number at the end of `wait`/`tap 
 | `until ID [ID...]: STEP` | do STEP until ID (or any of several) is visible, checking before every round (at most 50 times). For "claim until done": nothing if already done, an extra round if a tap was missed |
 | `if ID: STEP` | do STEP once if ID is visible, otherwise skip it (e.g. press Go only with stamina left) |
 | `unless ID: STEP` | do STEP once if ID is NOT visible, otherwise skip it (e.g. attack only when a fellow stands in) |
+| `LOOP ...: STEP; STEP; ...` | a loop's body can be several steps joined with `;`; a nested loop's own body ends at the next `;` |
 
 ## Command line
 - `python -m bsm --account Slime --routine minimal_checkin` runs a routine for one account. Use `--account all` for every account.

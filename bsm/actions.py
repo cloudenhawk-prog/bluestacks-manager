@@ -31,6 +31,7 @@ wait/tap/home = how long to wait before giving up, in seconds):
   until ID [ID...]: STEP          do STEP until (any) ID is visible (checked before every round)
   if ID: STEP                     do STEP once if ID is visible, otherwise skip it
   unless ID: STEP                 do STEP once if ID is NOT visible, otherwise skip it
+  (a loop body can be several steps: `while ID: tap A; wait B; tap C`)
 """
 
 import time
@@ -105,10 +106,27 @@ def parse(line: str) -> Step:
         head, colon, body = rest.partition(":")
         if not colon or not body.strip():
             raise ValueError(f"use '{verb} ...: STEP'")
-        return LOOPS[verb](head.split(), parse(body))
+        return LOOPS[verb](head.split(), parse_body(body))
     if verb not in WORDS:
         raise ValueError(f"unknown step '{verb}'. Known: {', '.join([*WORDS, *LOOPS])}")
     return WORDS[verb](rest.split())
+
+
+def parse_body(body: str) -> Step:
+    """A loop's body: one step, or several joined with ';' (a nested loop's own body then
+    ends at the next ';')."""
+    parts = [part.strip() for part in body.split(";")]
+    if not all(parts):
+        raise ValueError("empty step between ';'")
+    steps = [parse(part) for part in parts]
+    if len(steps) == 1:
+        return steps[0]
+
+    def run_all(s: Session) -> None:
+        for step in steps:
+            step(s)
+
+    return run_all
 
 
 def template_ids(args: list[str], count: int | None = 1) -> list[str]:
