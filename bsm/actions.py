@@ -20,6 +20,7 @@ wait/tap/home = how long to wait before giving up, in seconds):
   tap? ID [ID...] [S] [else X Y]  tap ID (or whichever of several) if visible, looking up to S seconds; otherwise tap X Y, or skip
   gone ID [SECONDS]               wait until ID is no longer visible
   swipe up|down|left|right [X Y]  drag that way from X Y (default: center) until the list ends
+  drag up|down|left|right [PX]    one drag from the center, PX long (default: swipe distance)
   back                            Android back button
   home [SECONDS]                  close popups until the home screen is clean
   tab NAME [SECONDS]              be on that bottom-menu tab (home, village, fellow, stage,
@@ -226,6 +227,14 @@ def swipe(args: list[str]) -> Step:
     return lambda s: s.swipe_to_end(direction, start)
 
 
+def drag(args: list[str]) -> Step:
+    if not args or args[0] not in DIRECTIONS or len(args) > 2:
+        raise ValueError(f"expects a direction ({', '.join(DIRECTIONS)}), optionally followed by a distance in px")
+    direction = args[0]
+    distance = numbers(args[1:], 1)[0] if len(args) > 1 else None
+    return lambda s: s.drag(direction, distance)
+
+
 def home(args: list[str]) -> Step:
     if len(args) > 1:
         raise ValueError("takes at most a timeout in seconds")
@@ -317,6 +326,7 @@ WORDS: dict[str, Callable[[list[str]], Step]] = {
     "tap?": tap_if_visible,
     "gone": gone,
     "swipe": swipe,
+    "drag": drag,
     "back": back,
     "home": home,
     "tab": tab,

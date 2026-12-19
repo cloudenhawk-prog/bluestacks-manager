@@ -165,6 +165,7 @@ Step words (ID = image id `<action>/<name>`; a number at the end of `wait`/`tap 
 | `tap? ID [ID...] [S] [else X Y]` | tap ID (or whichever of several shows) if visible; with S, keep looking up to S seconds (a marker that blinks or gets covered). Otherwise tap X Y if given, else go on. For scenes that advance on any tap but sometimes show a button |
 | `gone ID [SECONDS]` | wait until ID is no longer visible |
 | `swipe up\|down\|left\|right [X Y]` | swipe all the way that way, from X Y (default: the center) |
+| `drag up\|down\|left\|right [PX]` | one drag from the center, PX long (default: the swipe distance); `until ID: drag left 400` scrolls just until something shows |
 | `back` | Android back |
 | `home [SECONDS]` | close popups until home |
 | `tab NAME [SECONDS]` | be on that bottom-menu tab (home, village, fellow, stage, drakenberg, storage): closes popups, switches tab if needed. Start every task with it |
