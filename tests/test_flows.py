@@ -718,3 +718,17 @@ def test_campaign_presses_go_once(make_session, event, boss_first, boss_next):
     assert len(gos) == 1, "exactly one Go"
     assert len(bosses) == (1 if boss_first else 0), "a boss is fought only before the Go"
     assert d.screens[0] is (st["boss"] if boss_next else st["after_go"])
+
+
+# -- Village: Farmstead and Building upgrade (screenshots/village/) ------------------
+
+
+def test_farmstead_taps_the_scarecrow(make_session):
+    left = cv2.imread(str(config.SCREENSHOTS / "village/left.png"))
+    d = Game(cv2.imread(str(config.SCREENSHOTS / "home.png")),
+             on_tap=lambda d, x, y: d.show(left) if y > 1780 else None)
+    load_actions()["farmstead"].run(make_session(d))
+    taps = [t for t in d.taps if t[1] < 1780]
+    assert taps == [(607, 1385), (607, 1385)], "only the scarecrow, twice"
+    assert d.screens[0] is left
+

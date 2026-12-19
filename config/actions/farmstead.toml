@@ -1,0 +1,15 @@
+# Village > Farmstead (leftmost view, bottom center): tap it once for the daily quest. No limit,
+# so it's tapped twice for safety. Starts and ends on the Village tab.
+# - Tapped on the blue scarecrow: it sits clear of the UP sign and the sunflower icon.
+# - Nothing visible happens on the tap.
+# Reference shots: screenshots/village/.
+label = "Farmstead"
+steps = [
+  "tab village",
+  "sleep 2",
+  "until farmstead/label: swipe right",    # drag to the leftmost view
+  "tap farmstead/scarecrow",
+  "sleep 2",
+  "tap farmstead/scarecrow",
+  "tab village",
+]
