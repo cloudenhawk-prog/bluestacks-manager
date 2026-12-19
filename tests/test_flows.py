@@ -658,3 +658,63 @@ def test_archdemon_temple_fights_open_portraits(make_session, fresh):
     assert opened == [1, 2], "locked portraits 3-5 are never pressed"
     assert fought == ([1, 2] if fresh else [])
     assert len(gifts) == (1 if fresh else 0), "green gifts turned in"
+
+
+# -- Stage > campaign on the real screens (screenshots/stage/) ------------------------
+
+
+@pytest.mark.parametrize("event, boss_first, boss_next", [
+    (None, False, False),
+    ("notice", False, False),
+    ("question", False, False),
+    ("assign", False, False),
+    ("unlocked", False, False),
+    ("question", True, False),
+    (None, False, True),
+])
+def test_campaign_presses_go_once(make_session, event, boss_first, boss_next):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home = shot("home")
+    st = {n: shot(f"stage/{n}") for n in (
+        "main", "after_go", "notice", "question", "question_reward", "assign", "assign_reward",
+        "unlocked", "boss", "negotiate", "boss_reward")}
+    gos: list[int] = []
+    bosses: list[int] = []
+    tab = st["boss"] if boss_first else st["main"]
+
+    def after_go():
+        return st["boss"] if boss_next else st["after_go"]
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=90, h=35: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        if near(540, 1850, 700, 80) and y > 1780:  # bottom menu
+            d.show(tab if not gos and not bosses else (after_go() if gos else st["main"]))
+        elif (cur is st["main"] or cur is st["after_go"]) and near(880, 1565, 110, 60):
+            gos.append(1)
+            d.show(st[event] if event else after_go())
+        elif cur is st["boss"] and near(880, 1578, 110, 60):
+            d.show(st["negotiate"])
+        elif cur is st["negotiate"] and near(560, 1627, 200, 40):
+            bosses.append(1)
+            d.show(st["boss_reward"])
+        elif cur is st["boss_reward"] and near(540, 1450, 300, 60):
+            d.show(st["main"])
+        elif cur is st["notice"] and near(540, 1346):
+            d.show(after_go())
+        elif cur is st["question"] and near(272, 940, 80, 40):
+            d.show(st["question_reward"])
+        elif cur is st["question_reward"] and near(540, 1500, 300, 50):
+            d.show(after_go())
+        elif cur is st["assign"] and near(295, 1653, 120, 35):
+            d.show(st["assign_reward"])
+        elif cur is st["assign_reward"] and near(540, 1370, 300, 50):
+            d.show(after_go())
+        elif cur is st["unlocked"] and near(294, 1410, 100, 35):
+            d.show(after_go())
+
+    d = Game(home, on_tap=on_tap)
+    load_actions()["campaign"].run(make_session(d))
+    assert len(gos) == 1, "exactly one Go"
+    assert len(bosses) == (1 if boss_first else 0), "a boss is fought only before the Go"
+    assert d.screens[0] is (st["boss"] if boss_next else st["after_go"])

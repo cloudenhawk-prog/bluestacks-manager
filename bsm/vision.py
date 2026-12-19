@@ -7,6 +7,8 @@ match.toml in the folder overrides how strict matching is for that id:
 
     threshold = 0.8        # shape similarity needed (default: settings.toml)
     color_tolerance = 30   # max average color difference (default: settings.toml)
+    topmost = 1            # several matches on screen: take the highest one, not the best
+    tap_dy = 200           # tap this far below the image (text that ignores taps on itself)
 """
 
 import re
@@ -23,7 +25,7 @@ from .config import IMAGES
 
 ID_PATTERN = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)+")
 MATCH_FILE = "match.toml"
-MATCH_KEYS = ("threshold", "color_tolerance")
+MATCH_KEYS = ("threshold", "color_tolerance", "topmost", "tap_dy")
 
 Region = tuple[int, int, int, int]  # x, y, width, height
 
@@ -110,6 +112,7 @@ def match(
 
     gray = cv2.cvtColor(screen, cv2.COLOR_BGR2GRAY)
     best = Match(template_id, False, 0.0, (0, 0), 0.0)
+    topmost = bool(match_settings(template_id).get("topmost"))
 
     for color, tpl in load(template_id):
         th, tw = tpl.shape
@@ -118,7 +121,16 @@ def match(
 
         result = cv2.matchTemplate(gray, tpl, cv2.TM_CCOEFF_NORMED)
         _, confidence, _, (x, y) = cv2.minMaxLoc(result)
-        if confidence <= best.confidence:
+        if topmost and confidence >= threshold:
+            ys, xs = np.nonzero(result >= threshold)
+            top = ys.min()
+            row = result[top:top + th // 2]  # the top hit's own band: its best spot
+            dy, x = np.unravel_index(int(row.argmax()), row.shape)
+            x, y = int(x), int(top) + int(dy)
+            confidence = float(result[y, x])
+            if best.found and best.center[1] <= oy + y + th // 2:
+                continue
+        elif confidence <= best.confidence or (topmost and best.found):
             continue
 
         patch = screen[y:y + th, x:x + tw]
@@ -126,6 +138,9 @@ def match(
         found = confidence >= threshold and color_diff <= color_tolerance
         best = Match(template_id, found, confidence, (ox + x + tw // 2, oy + y + th // 2), color_diff)
 
+    dy = int(match_settings(template_id).get("tap_dy", 0))
+    if dy:
+        best = Match(best.id, best.found, best.confidence, (best.center[0], best.center[1] + dy), best.color_diff)
     return best
 
 

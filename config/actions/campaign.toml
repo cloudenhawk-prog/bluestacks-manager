@@ -1,0 +1,21 @@
+# Stage > campaign: press Go once (the daily quest). Starts and ends on the Stage tab.
+# - Go (bottom right, sometimes a flashing yellow arrow above it). The Auto box is never touched.
+# - After Go one of these may come up, each recognised by its shared button/text, not by the event:
+#   OK notice (green OK) · question (top orange answer, then "Tap to return") · Assign (red Quick
+#   Assign, then "Tap to return") · building unlocked (very rare: Cancel). "Tap to return/continue"
+#   only reacts in the dark space below the text: the images carry a tap_dy offset.
+# - Boss stage: the button reads Challenge instead. It doesn't count as the Go, so it is fought
+#   first: Challenge > Negotiate (boosts untouched) > Congratulations "Tap to continue".
+#   After the one Go the flow stops at Go or Challenge, so a boss that comes up next waits.
+# - Leftover popups from an earlier run are cleared before the Go.
+# Reference shots: screenshots/stage/.
+label = "Campaign"
+steps = [
+  "tab stage",
+  "sleep 2",
+  "until stage/go: tap? stage/challenge stage/negotiate stage/continue stage/ok stage/option stage/quick_assign stage/return stage/cancel",
+  "tap stage/go",
+  "sleep 5",                                 # the walk; an event pops up after it
+  "until stage/go stage/challenge: tap? stage/ok stage/option stage/quick_assign stage/return stage/continue stage/cancel",
+  "tab stage",
+]

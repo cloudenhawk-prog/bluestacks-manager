@@ -1,0 +1,3 @@
+# orange answer button (left end): the top one is always picked
+threshold = 0.85
+topmost = 1

@@ -54,3 +54,5 @@ storage = [990, 1850]
 "archdemon_temple/locked_5" = [460, 1230, 520, 120]
 # Archdemon Temple > Tasks: turn-in gift column.
 "archdemon_temple/gift" = [860, 280, 140, 1500]
+# Stage: question event answers (Negotiate, same button art, is lower at y 1631).
+"stage/option" = [150, 700, 400, 800]

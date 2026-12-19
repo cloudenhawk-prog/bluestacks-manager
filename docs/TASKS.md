@@ -28,7 +28,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 ## Stage
 | Task | What | Status |
 |------|------|--------|
-| Go | fight once in the campaign | ⬜ |
+| Campaign (Go) | press Go once: OK notice, question (top answer), Assign (Quick Assign), building unlocked (Cancel) are cleared; a boss (Challenge > Negotiate) is fought first and doesn't count | 🧪 |
 | Expo | trigger Advertising if energy > 100 | ⬜ |
 
 ## Village

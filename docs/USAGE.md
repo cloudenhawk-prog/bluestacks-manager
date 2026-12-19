@@ -104,6 +104,8 @@ Each template is matched by shape (confidence 0–1, higher means more similar) 
   ```toml
   threshold = 0.8          # missing = default
   color_tolerance = 30     # missing = default
+  topmost = 1              # several spots match: use the highest one (e.g. the top answer)
+  tap_dy = 200             # tap this far below the image (text that ignores taps on itself)
   ```
   Leave a field empty to go back to the default.
 - **Finding the right value:** open the screen in the game and run **What's on screen**. It lists every template's confidence and color difference and says why something does or doesn't match. Set the threshold a little below the confidence the template gets when it is really there, and above what it gets elsewhere.
@@ -169,7 +171,7 @@ Step words (ID = image id `<action>/<name>`; a number at the end of `wait`/`tap 
 | `sleep SECONDS` | fixed pause |
 | `repeat N: STEP` | do STEP N times |
 | `while ID: STEP` | do STEP as long as ID is visible (at most 50 times) |
-| `until ID: STEP` | do STEP until ID is visible, checking before every round (at most 50 times). For "claim until done": nothing if already done, an extra round if a tap was missed |
+| `until ID [ID...]: STEP` | do STEP until ID (or any of several) is visible, checking before every round (at most 50 times). For "claim until done": nothing if already done, an extra round if a tap was missed |
 | `if ID: STEP` | do STEP once if ID is visible, otherwise skip it (e.g. press Go only with stamina left) |
 | `unless ID: STEP` | do STEP once if ID is NOT visible, otherwise skip it (e.g. attack only when a fellow stands in) |
 

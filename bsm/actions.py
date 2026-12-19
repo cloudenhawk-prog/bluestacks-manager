@@ -27,7 +27,7 @@ wait/tap/home = how long to wait before giving up, in seconds):
   sleep SECONDS                   (prefer wait; use only when there is nothing to wait for)
   repeat N: STEP                  do STEP N times
   while ID: STEP                  do STEP as long as ID is visible
-  until ID: STEP                  do STEP until ID is visible (checked before every round)
+  until ID [ID...]: STEP          do STEP until (any) ID is visible (checked before every round)
   if ID: STEP                     do STEP once if ID is visible, otherwise skip it
   unless ID: STEP                 do STEP once if ID is NOT visible, otherwise skip it
 """
@@ -290,15 +290,16 @@ def unless_visible(args: list[str], body: Step) -> Step:
 
 
 def until_visible(args: list[str], body: Step) -> Step:
-    (template_id,) = template_ids(args)
+    ids = template_ids(args, count=None)
 
     def step(s: Session) -> None:
-        s.require(template_id)
+        for template_id in ids:
+            s.require(template_id)
         for _ in range(WHILE_LIMIT):
-            if s.find(template_id):
+            if any(s.find(template_id) for template_id in ids):
                 return
             body(s)
-        s.fail(f"{template_id} still not visible after {WHILE_LIMIT} rounds")
+        s.fail(f"{' / '.join(ids)} still not visible after {WHILE_LIMIT} rounds")
 
     return step
 
