@@ -56,3 +56,6 @@ storage = [990, 1850]
 "archdemon_temple/gift" = [860, 280, 140, 1500]
 # Stage: question event answers (Negotiate, same button art, is lower at y 1631).
 "stage/option" = [150, 700, 400, 800]
+# Village > building: Quick x1/x10 toggle of the Hire row (Service Level has its own lower down).
+"building/x1_on" = [880, 960, 130, 80]
+"building/hire" = [780, 1030, 240, 100]

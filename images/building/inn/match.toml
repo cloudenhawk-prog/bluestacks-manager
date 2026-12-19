@@ -1,0 +1,3 @@
+# "Inn" in the building label (level left out); tap the building below it
+threshold = 0.9
+tap_dy = 115

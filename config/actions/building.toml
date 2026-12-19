@@ -1,0 +1,21 @@
+# Village > Inn (leftmost view, center left): Hire 5 times for the daily "upgrade a building"
+# quest. Starts and ends on the Village tab.
+# - Building Operation: top half is the building, bottom half the upgrade window.
+# - Quick x1/x10 (top right of the window) must be x1: switched if x10 is picked.
+# - Hire is pressed 6 times (one spare). Each press is one employee (3203 -> 3208 for 5) and
+#   costs a little gold. The Service Level row lower down has its own Quick toggle: not touched.
+# - Back arrow (bottom left) closes the building.
+# Reference shots: screenshots/village/.
+label = "Building upgrade"
+steps = [
+  "tab village",
+  "sleep 2",
+  "until farmstead/label: swipe right",    # drag to the leftmost view
+  "tap building/inn",                      # the building under its "Inn" label
+  "wait building/title",
+  "unless building/x1_on: tap 938 998",
+  "wait building/x1_on",
+  "repeat 6: tap building/hire",
+  "tap 75 1850",                           # back arrow
+  "tab village",
+]

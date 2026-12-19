@@ -43,7 +43,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Treasure Hunt | Quick Auto Sweep as often as possible (usually 1–2), use all bombs first, claim daily reward | ⬜ |
 | Museum | claim daily earnings | ⬜ |
 | Farmstead | tap the farmstead (on its blue scarecrow, leftmost view) twice: the daily quest | 🧪 |
-| Buildings | upgrade a building 5× (daily quest) | ⬜ |
+| Building upgrade | Inn (leftmost view): Quick x1, Hire 6× (5 needed, 1 spare), back arrow | 🧪 |
 | Fish | claim idle bait, bulk fishing twice (a level-up can leave some unused) | ⬜ |
 
 ## Home

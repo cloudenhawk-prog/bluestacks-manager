@@ -732,3 +732,27 @@ def test_farmstead_taps_the_scarecrow(make_session):
     assert taps == [(607, 1385), (607, 1385)], "only the scarecrow, twice"
     assert d.screens[0] is left
 
+
+@pytest.mark.parametrize("x10", [False, True])
+def test_building_hires_on_x1(make_session, x10):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left, b1, b10 = shot("village/left"), shot("village/building"), shot("village/building_x10")
+    hires: list[str] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if y > 1780 and x > 150:
+            d.show(left)
+        elif cur is left and abs(x - 554) < 60 and abs(y - 840) < 60:
+            d.show(b10 if x10 else b1)
+        elif cur is b10 and abs(x - 938) < 35 and abs(y - 998) < 20:
+            d.show(b1)
+        elif (cur is b1 or cur is b10) and abs(x - 898) < 80 and abs(y - 1077) < 30:
+            hires.append("x1" if cur is b1 else "x10")
+        elif (cur is b1 or cur is b10) and x < 150 and y > 1800:
+            d.show(left)
+
+    d = Game(shot("home"), on_tap=on_tap)
+    load_actions()["building"].run(make_session(d))
+    assert hires == ["x1"] * 6
+    assert d.screens[0] is left
