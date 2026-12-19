@@ -1,0 +1,3 @@
+# green turn-in gift (grey = not done)
+threshold = 0.9
+color_tolerance = 25

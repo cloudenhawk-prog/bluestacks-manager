@@ -594,3 +594,67 @@ def test_golemore_mine_auto_then_five_assists(make_session, fresh):
         assert len(attacks) == 5
     else:
         assert not picked and not attacks
+
+
+# -- Archdemon Temple on the real screens (screenshots/archdemon_temple/) -------------
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_archdemon_temple_fights_open_portraits(make_session, fresh):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, mid, right = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/right")
+    a = {n: shot(f"archdemon_temple/{n}") for n in (
+        "main", "detail", "detail_done", "select_empty", "select_team", "confirm_partial", "battle", "results",
+        "tasks", "tasks_done")}
+    portraits = {1: (714, 560), 2: (244, 660), 3: (830, 1040), 4: (280, 1190), 5: (720, 1440)}
+    used = {1: not fresh, 2: not fresh}
+    opened: list[int] = []
+    fought: list[int] = []
+    picks: list[tuple[int, int]] = []
+    state = {"at": 0}
+    gifts: list[int] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if cur is a["main"] and (x, y) == (88, 1520):
+            d.show(a["tasks"] if fresh and not gifts else a["tasks_done"])
+        elif cur is a["tasks"] and abs(x - 925) < 40 and abs(y - 447) < 40:
+            gifts.append(1)
+            d.show(a["tasks_done"])
+        elif (cur is a["tasks"] or cur is a["tasks_done"]) and x < 150 and y > 1800:
+            d.show(a["main"])
+        elif (x, y) == (810, 1850):
+            d.show(mid)
+        elif cur is right and abs(x - 787) < 130 and abs(y - 664) < 25:
+            d.show(a["main"])
+        elif cur is a["main"] and (x, y) in portraits.values():
+            k = next(k for k, p in portraits.items() if p == (x, y))
+            opened.append(k)
+            state["at"] = k
+            d.show(a["detail_done"] if used.get(k, True) else a["detail"])
+        elif cur is a["detail"] and abs(x - 540) < 120 and abs(y - 1686) < 30:
+            picks.clear()
+            d.show(a["select_empty"])
+        elif cur is a["select_empty"] and y in (900, 1264):
+            picks.append((x, y))
+            if len(picks) == 6:
+                d.show(a["select_team"])
+        elif cur is a["select_team"] and abs(x - 865) < 100 and abs(y - 1672) < 30:
+            d.show(a["confirm_partial"] if state["at"] == 2 else a["battle"])
+        elif cur is a["confirm_partial"] and abs(x - 755) < 80 and abs(y - 1083) < 35:
+            d.show(a["battle"])
+        elif cur is a["battle"] and abs(x - 905) < 80 and abs(y - 1412) < 30:
+            d.show(a["results"])
+        elif cur is a["results"] and abs(x - 540) < 100 and abs(y - 1606) < 20:
+            fought.append(state["at"])
+            used[state["at"]] = True
+            d.show(a["detail_done"])
+        elif x < 150 and y > 1800:
+            d.show(a["main"] if cur is a["detail"] or cur is a["detail_done"] else right if cur is a["main"] else cur)
+
+    d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(right))
+    load_actions()["archdemon_temple"].run(make_session(d))
+    assert d.screens[0] is right, "ends in Drakenberg"
+    assert opened == [1, 2], "locked portraits 3-5 are never pressed"
+    assert fought == ([1, 2] if fresh else [])
+    assert len(gifts) == (1 if fresh else 0), "green gifts turned in"

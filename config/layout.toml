@@ -39,3 +39,18 @@ storage = [990, 1850]
 "golemore_mine/used_5" = [400, 1090, 280, 140]
 # Assist Chances 0/5 (bottom of the Select Fellows dialog).
 "golemore_mine/assist_none" = [560, 1580, 220, 90]
+# Archdemon Temple > Select Fellow: team slots 1-6 (empty = grey silhouette).
+"archdemon_temple/slot_1" = [65, 539, 150, 150]
+"archdemon_temple/slot_2" = [225, 539, 150, 150]
+"archdemon_temple/slot_3" = [385, 539, 150, 150]
+"archdemon_temple/slot_4" = [543, 539, 150, 150]
+"archdemon_temple/slot_5" = [701, 539, 150, 150]
+"archdemon_temple/slot_6" = [861, 539, 150, 150]
+# Archdemon Temple: "... starts after" label above portrait 1-5 (top to bottom) = locked today.
+"archdemon_temple/locked_1" = [454, 350, 520, 120]
+"archdemon_temple/locked_2" = [0, 450, 520, 120]
+"archdemon_temple/locked_3" = [570, 830, 520, 120]
+"archdemon_temple/locked_4" = [20, 980, 520, 120]
+"archdemon_temple/locked_5" = [460, 1230, 520, 120]
+# Archdemon Temple > Tasks: turn-in gift column.
+"archdemon_temple/gift" = [860, 280, 140, 1500]

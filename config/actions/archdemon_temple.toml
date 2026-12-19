@@ -1,0 +1,118 @@
+# Drakenberg > Archdemon's Temple Challenge (right side of the city): fight every challenge that is
+# open today, once each. Starts and ends on Drakenberg.
+# - 5 portraits, fixed places, top to bottom. Which are open depends on the weekday (Mon-Fri one
+#   each, top to bottom; Sat the 2 top ones; Sun the 3 bottom ones), but the flow reads the screen
+#   instead: a locked portrait is greyed with a "... starts after" label above it and is skipped.
+# - Open portrait > detail page > green Challenge (greyed when "Current round challenges" is 0/1,
+#   then the page is just closed again) > Select Fellow > Deploy (bottom right).
+# - Select Fellow opens filtered on the type the challenge favours ("... Type Fellow Recommended").
+#   A team is remembered per account; only on an empty team the flow fills it: the first 6 cards
+#   from the top left (4 per row), i.e. the strongest of that type. With fewer than 6 of the type
+#   the game asks "You still have deployable Fellows ... begin the challenge?": OK.
+# - The fight: Skip (bottom right), then Damage Results > "Tap to return" back to the detail page.
+# - More than 1 attempt per round: unknown, only the first is used.
+# - Then Tasks > Weekly: every green gift (turn-in) is pressed; grey ones are not done yet.
+# Reference shots: screenshots/archdemon_temple/.
+label = "Archdemon Temple"
+steps = [
+  "tab drakenberg",
+  "sleep 3",                                    # on entry Drakenberg may auto-scroll right (new accounts)
+  "until archdemon_temple/label: swipe left",   # drag right until the label shows
+  "tap archdemon_temple/label",
+  "wait archdemon_temple/round",
+  # portrait 1 (today: Lux, top)
+  "unless archdemon_temple/locked_1: tap 714 560",
+  "sleep 2",
+  "wait archdemon_temple/detail archdemon_temple/round",
+  "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
+  "gone archdemon_temple/challenge 30",
+  "unless archdemon_temple/detail: unless archdemon_temple/round: wait archdemon_temple/select_title",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_1: tap 180 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_2: tap 416 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_3: tap 652 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_4: tap 888 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_5: tap 180 1264",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_6: tap 416 1264",
+  "if archdemon_temple/select_title: tap archdemon_temple/deploy",
+  "until archdemon_temple/title: tap? archdemon_temple/ok archdemon_temple/skip archdemon_temple/return",
+  "if archdemon_temple/detail: tap 75 1850",
+  "wait archdemon_temple/round",
+  # portrait 2 (today: Super)
+  "unless archdemon_temple/locked_2: tap 244 660",
+  "sleep 2",
+  "wait archdemon_temple/detail archdemon_temple/round",
+  "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
+  "gone archdemon_temple/challenge 30",
+  "unless archdemon_temple/detail: unless archdemon_temple/round: wait archdemon_temple/select_title",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_1: tap 180 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_2: tap 416 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_3: tap 652 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_4: tap 888 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_5: tap 180 1264",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_6: tap 416 1264",
+  "if archdemon_temple/select_title: tap archdemon_temple/deploy",
+  "until archdemon_temple/title: tap? archdemon_temple/ok archdemon_temple/skip archdemon_temple/return",
+  "if archdemon_temple/detail: tap 75 1850",
+  "wait archdemon_temple/round",
+  # portrait 3 (today: Ira)
+  "unless archdemon_temple/locked_3: tap 830 1040",
+  "sleep 2",
+  "wait archdemon_temple/detail archdemon_temple/round",
+  "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
+  "gone archdemon_temple/challenge 30",
+  "unless archdemon_temple/detail: unless archdemon_temple/round: wait archdemon_temple/select_title",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_1: tap 180 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_2: tap 416 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_3: tap 652 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_4: tap 888 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_5: tap 180 1264",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_6: tap 416 1264",
+  "if archdemon_temple/select_title: tap archdemon_temple/deploy",
+  "until archdemon_temple/title: tap? archdemon_temple/ok archdemon_temple/skip archdemon_temple/return",
+  "if archdemon_temple/detail: tap 75 1850",
+  "wait archdemon_temple/round",
+  # portrait 4 (today: Acedia)
+  "unless archdemon_temple/locked_4: tap 280 1190",
+  "sleep 2",
+  "wait archdemon_temple/detail archdemon_temple/round",
+  "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
+  "gone archdemon_temple/challenge 30",
+  "unless archdemon_temple/detail: unless archdemon_temple/round: wait archdemon_temple/select_title",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_1: tap 180 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_2: tap 416 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_3: tap 652 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_4: tap 888 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_5: tap 180 1264",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_6: tap 416 1264",
+  "if archdemon_temple/select_title: tap archdemon_temple/deploy",
+  "until archdemon_temple/title: tap? archdemon_temple/ok archdemon_temple/skip archdemon_temple/return",
+  "if archdemon_temple/detail: tap 75 1850",
+  "wait archdemon_temple/round",
+  # portrait 5 (today: Avar, bottom)
+  "unless archdemon_temple/locked_5: tap 720 1440",
+  "sleep 2",
+  "wait archdemon_temple/detail archdemon_temple/round",
+  "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
+  "gone archdemon_temple/challenge 30",
+  "unless archdemon_temple/detail: unless archdemon_temple/round: wait archdemon_temple/select_title",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_1: tap 180 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_2: tap 416 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_3: tap 652 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_4: tap 888 900",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_5: tap 180 1264",
+  "if archdemon_temple/select_title: if archdemon_temple/slot_6: tap 416 1264",
+  "if archdemon_temple/select_title: tap archdemon_temple/deploy",
+  "until archdemon_temple/title: tap? archdemon_temple/ok archdemon_temple/skip archdemon_temple/return",
+  "if archdemon_temple/detail: tap 75 1850",
+  "wait archdemon_temple/round",
+  # Tasks (left, above Schedule), Weekly tab: turn in every green gift. Done quests drop to the
+  # bottom with a checkmark; one press may turn in several at once.
+  "tap 88 1520",
+  "wait archdemon_temple/tasks_title",
+  "sleep 2",
+  "while archdemon_temple/gift: tap archdemon_temple/gift",
+  "tap 75 1850",                                # back arrow: the temple
+  "wait archdemon_temple/round",
+  "tap 75 1850",                                # back arrow: Drakenberg
+  "tab drakenberg",
+]

@@ -12,6 +12,7 @@ Status: ✅ proven on a fresh account · 🧪 built, steps seen live once · ⬜
 
 ## Drakenberg
 The city view drags left/right. Everything is reachable from the leftmost or the rightmost view (reference: `screenshots/drakenberg/`).
+Routine: `config/routines/drakenberg.toml` runs all of them in this order (not yet run as a whole: fresh-account test).
 
 | Task | What | Status |
 |------|------|--------|
@@ -21,7 +22,7 @@ The city view drags left/right. Everything is reachable from the leftmost or the
 | Roaming | tick Quick Roaming, Go once if stamina (spends all), close results + encounters (SKIP, Tap to continue; several in a row); contract letter: story, cut scene, New Family, tap under the banquet invitation (never Go) | 🧪 |
 | Guild | Basic Donation (1000 gold) 4×, never the gem rows; closes the optional entry notice. Not in a guild: different page, not handled yet | 🧪 |
 | Golemore Mine | Auto through all attempts (Quick Clear needs 15 clears), then 5 Guild Assistance attacks (fellow 5th→1st, greyed skipped). Not in a guild: untested | 🧪 |
-| Archdemon Temple Challenge | challenge each of the 1–3 daily challenges once, claim gems | ⬜ |
+| Archdemon Temple Challenge | every open portrait once (locked "starts after" ones skipped): Challenge, fill an empty team with the first 6 of the recommended type, Deploy, Skip; then Tasks > Weekly: turn in every green gift | 🧪 |
 | Banquet | attend 1 banquet: top-left of the list, Quick Seat with Gift Money (top row only) | 🧪 |
 
 ## Stage

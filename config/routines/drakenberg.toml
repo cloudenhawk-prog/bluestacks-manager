@@ -1,0 +1,15 @@
+# Drakenberg: every daily task in the city, one after another. Each action starts and ends on the
+# Drakenberg tab, so they can run in any order; this is the order of docs/TASKS.md.
+# Not yet run as a whole: to be tested on a fresh account.
+label = "Drakenberg"
+order = 3
+actions = [
+  "ranking",
+  "trading_post",
+  "hall_of_fame",
+  "roaming",
+  "guild",
+  "golemore_mine",
+  "archdemon_temple",
+  "banquet",
+]
