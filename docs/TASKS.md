@@ -39,7 +39,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | School | name, educate, graduate as possible | ⬜ |
 | Union Hall | start graduate searches for all available graduates | ⬜ |
 | Field Trip | trigger once (daily quest) | ⬜ |
-| Familiar | dispatch, Explore ×20, claim daily reward, claim Familiar Tower earnings | ⬜ |
+| Familiar | Mini Games > Familiar: Dispatch Confirm (back, never Cancel), Tower Earnings Claim, Explore Full-Auto Start (runs on its own), daily "Explore 5 times" quest when it shows the green check (`familiar`) | 🧪 |
 | Treasure Hunt | Quick Auto Sweep as often as possible (usually 1–2), use all bombs first, claim daily reward | ⬜ |
 | Museum | claim daily earnings | ⬜ |
 | Farmstead | tap the farmstead (on its blue scarecrow, leftmost view) twice: the daily quest | 🧪 |

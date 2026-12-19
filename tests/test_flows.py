@@ -863,3 +863,66 @@ def test_apothecary_free_idle_and_restock(make_session, free):
     load_actions()["apothecary"].run(make_session(d))
     assert done == (["claim", "restock"] if free else ["restock"])
     assert d.screens[0] is left
+
+
+# -- Village > Mini Games > Familiar (screenshots/familiar/) -------------------------
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_familiar_dispatch_tower_explore_quest(make_session, fresh):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left, mg = shot("village/left"), shot("inn/mini_games")
+    f = {n: shot(f"familiar/{n}") for n in (
+        "main", "main_exploring", "main_done", "dispatch", "dispatch_running", "tower", "earnings",
+        "earnings_reward", "earnings_empty", "explore", "auto_settings", "auto_exploring", "quest_reward")}
+    done: list[str] = []
+    st = {"home": f["main"] if fresh else f["main_done"]}
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        assert not (cur is f["dispatch_running"] and abs(y - 1667) < 40), "never Cancel"
+        near = lambda cx, cy, w=80, h=35: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        homes = (f["main"], f["main_exploring"], f["main_done"])
+        if cur is left and near(990, 1610, 100, 40):
+            d.show(mg)
+        elif cur is mg and (x, y) == (292, 1336):
+            d.show(st["home"])
+        elif any(cur is h for h in homes) and near(625, 369, 150):
+            d.show(f["dispatch"] if fresh and "dispatch" not in done else f["dispatch_running"])
+        elif cur is f["dispatch"] and near(540, 1667):
+            done.append("dispatch")
+            d.show(f["dispatch_running"])
+        elif any(cur is h for h in homes) and near(855, 1189, 150):
+            d.show(f["tower"])
+        elif cur is f["tower"] and near(985, 1682, 100):
+            d.show(f["earnings"] if fresh and "claim" not in done else f["earnings_empty"])
+        elif cur is f["earnings"] and near(540, 1381):
+            done.append("claim")
+            d.show(f["earnings_reward"])
+        elif cur is f["earnings_reward"] and near(540, 1168, 150):
+            d.show(f["earnings_empty"])
+        elif cur is f["earnings_empty"] and near(975, 391, 40, 40):
+            d.show(f["tower"])
+        elif any(cur is h for h in homes) and near(905, 1710, 110):
+            d.show(f["explore"] if fresh and "explore" not in done else f["auto_exploring"])
+        elif cur is f["explore"] and near(965, 1340, 90):
+            d.show(f["auto_settings"])
+        elif cur is f["auto_settings"] and near(540, 1563):
+            done.append("explore")
+            d.show(f["auto_exploring"])
+        elif any(cur is h for h in homes) and near(446, 1548, 40, 40):
+            done.append("quest")
+            d.show(f["quest_reward"])
+        elif cur is f["quest_reward"] and near(540, 1168, 150):
+            st["home"] = f["main_done"]
+            d.show(f["main_done"])
+        elif x < 150 and y > 1800:
+            home = f["main_exploring"] if fresh and "quest" not in done else st["home"]
+            d.show(home if not any(cur is h for h in homes) else left)
+        elif y > 1780:
+            d.show(left)
+
+    d = Game(shot("home"), on_tap=on_tap)
+    load_actions()["familiar"].run(make_session(d))
+    assert done == (["dispatch", "claim", "explore", "quest"] if fresh else [])
+    assert d.screens[0] is left
