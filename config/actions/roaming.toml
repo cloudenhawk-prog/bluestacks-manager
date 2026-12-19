@@ -1,0 +1,41 @@
+# Drakenberg > Roaming (leftmost view, bottom middle): with Quick Roaming ticked, one Go spends
+# all stamina at once (24 = "Total Travel: 24"), then a Congratulations list with an OK button.
+# Starts and ends on Drakenberg.
+# - Out of stamina: "Stamina: x/24" is replaced by a refill timer, so Go is not pressed.
+# - The "Quick Roaming" text toggles the box too, and OK sits right above it: never tap OK blind.
+# - The backdrop changes with the location (street, theater, ...), so Go is tapped at its spot.
+# - Encounters: after OK a family member's story can play (SKIP top right), then a bond reward
+#   ("Tap to continue"), maybe several. All closed by the same loop until Roaming is back.
+# - Contract (a family member fully unlocked): after the results Roaming shows "You've received
+#   a letter" (pigeon on the post box, letter bubble above it) and hides Go and stamina. Open the
+#   letter -> story (SKIP, maybe several parts) -> narration / cut scene without buttons (tap to
+#   advance; it ignores taps now and then, so tap slowly) -> NEW FAMILY (Tap to continue) ->
+#   Invitation Received (Family Reception banquet: NEVER press its Go; tap under the card) -> Roaming.
+#   The banquet itself belongs to the Banquet flow. A letter can also be waiting from an earlier run,
+#   so it's handled before Go as well as after.
+# Reference shots: screenshots/roaming/ (main, quick_off, results, results_long, no_stamina,
+# encounter, encounter_reward, letter, letter_story, letter_narration, letter_cutscene, new_family,
+# invitation).
+label = "Roaming"
+steps = [
+  "tab drakenberg",
+  "sleep 3",                              # on entry Drakenberg may auto-scroll right (new accounts)
+  "until roaming/label: swipe right", # drag left until the label shows (auto-scroll can undo a drag)
+  "tap roaming/label",
+  "wait roaming/title",
+  # a letter left from an earlier run
+  "if roaming/letter: tap 715 705",
+  "until roaming/bar: tap? roaming/skip go_home/dismiss else 540 1500", # bar: hidden on the letter screen
+  "tap? roaming/quick_off",               # tick Quick Roaming (skipped if already ticked)
+  "wait roaming/quick_on",
+  "if roaming/stamina: tap 880 1560",     # Go once, only with stamina left
+  "gone roaming/stamina 90",              # the travel animation runs while stamina still shows
+                                          # (~10 s for 93 travels), then the results cover it
+  # close the results and any encounters (nothing to do if Go wasn't pressed)
+  "until roaming/title: tap? roaming/ok roaming/skip go_home/dismiss", # no waiting: recheck the title every round
+  # a contract: the letter it leaves (tap under the invitation, never its Go)
+  "if roaming/letter: tap 715 705",
+  "until roaming/bar: tap? roaming/skip go_home/dismiss else 540 1500", # bar: hidden on the letter screen
+  "tap 75 1850",                          # back to Drakenberg
+  "tab drakenberg",
+]

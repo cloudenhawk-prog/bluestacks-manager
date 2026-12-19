@@ -68,10 +68,28 @@ def test_every_template_is_valid():
 def test_enter_game_is_notice_then_start():
     action = load_actions()["enter_game"]
     assert action.label == "Enter Game"
-    assert action.lines == (
-        "wait enter_game/notice 180", "tap 540 1800", "wait enter_game/start", "tap enter_game/start"
+    assert action.lines[0] == "wait enter_game/notice enter_game/consent 180"
+    assert action.lines[-4:] == (
+        "wait enter_game/notice 60", "tap 540 1800", "wait enter_game/start 60", "tap enter_game/start"
     )
 
 
 def test_start_game_routine():
     assert load_routines()["start_game"].actions == ["launch", "enter_game"]
+
+
+def test_discover_instances_reads_bluestacks_conf(tmp_path):
+    conf = tmp_path / "bluestacks.conf"
+    conf.write_text(
+        'bst.instance.Pie64.adb_port="5555"\n'
+        'bst.instance.Pie64.display_name="Recoil"\n'
+        'bst.instance.Pie64_1.display_name="Fire"\n'
+        'bst.instance.Pie64_1.status.adb_port="5565"\n'
+        'bst.instance.Pie64_1.adb_port="5565"\n'
+        'bst.instance.Pie64_9.display_name="NoPort"\n'
+    )
+    assert config.discover_instances(conf) == [
+        config.Account("Recoil", "Pie64", "127.0.0.1:5555"),
+        config.Account("Fire", "Pie64_1", "127.0.0.1:5565"),
+    ]
+    assert config.discover_instances(tmp_path / "missing.conf") == []

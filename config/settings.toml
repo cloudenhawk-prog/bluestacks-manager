@@ -3,6 +3,9 @@
 [bluestacks]
 player = 'C:\Program Files\BlueStacks_nxt\HD-Player.exe'
 adb = 'C:\Program Files\BlueStacks_nxt\HD-Adb.exe'
+# Instances (name in the Multi-Instance Manager, Pie64_N, ADB port) are read from here.
+# config/accounts.json only needs entries to rename an instance or add one not listed here.
+conf = 'C:\ProgramData\BlueStacks_nxt\bluestacks.conf'
 
 [game]
 package = "com.iskslowtest.mislen"
@@ -17,8 +20,8 @@ threshold = 0.85
 color_tolerance = 20
 # Seconds between screenshots while waiting for something.
 poll_interval = 1.0
-# Seconds to let animations finish after a tap before looking again.
-settle = 1.0
+# Seconds to let animations finish after a tap before looking again (the game lags a bit while loading).
+settle = 2.0
 
 # When a wait sees nothing for a while, matching gets looser step by step.
 # Every `after` seconds: threshold - `threshold`, color tolerance + `color`, at most `steps` times.
@@ -33,7 +36,7 @@ color = 5
 [timeouts] # seconds. A `wait`/`home` step can override with a number at the end.
 device = 120    # ADB connection
 boot = 120      # Android boot
-home = 60       # `home` step: anywhere in game -> clean home
+home = 240      # `home` step: anywhere in game -> clean home (incl. loading after START, updates)
 screen = 30     # default wait for a screen or button
 
 # `swipe DIR` drags again and again until the screen stops moving (end of the list).
@@ -41,4 +44,4 @@ screen = 30     # default wait for a screen or button
 distance = 800  # px per drag
 duration = 500  # ms per drag; slow, so the list doesn't keep flinging
 max = 10        # drags before giving up
-still = 2.0     # average pixel change (0-255) below which the screen has stopped
+still = 6       # px the view must shift to count as moving (idle animations don't count)

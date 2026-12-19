@@ -1,17 +1,33 @@
 # Fixed positions on the 1080x1920 screen, for the built-in go_home step and for
-# hand-written steps (`tap nav.city`). Recorded actions store their own X Y.
+# hand-written steps (`tap nav.stage`). Recorded actions store their own X Y.
 # Re-read on every run. A step that needs a missing value stops with a message naming the key.
 
-# Bottom menu: center of each tab.
+# Bottom menu: center of each tab (reference: screenshots/tabs/).
 [nav]
-# home = [0, 0]
-# village = [0, 0]
-# fellows = [0, 0]
-# city = [0, 0]
-# inventory = [0, 0]
+home = [90, 1850]
+village = [270, 1850]
+fellow = [450, 1850]
+stage = [630, 1850]
+drakenberg = [810, 1850]
+storage = [990, 1850]
 
 # Where to search for an image: [x, y, width, height].
 # Key = image id or its action folder ("go_home" covers go_home/close, go_home/tab_home, ...).
 # Use quotes for ids: "go_home/tab_home" = [...]. Unset = search the whole screen.
 [regions]
-# "go_home/tab_home" = [0, 1700, 1080, 220]
+# Each tab image is the selected glow on that tab's left edge: only look in its own slot.
+"go_home/tab_home" = [0, 1700, 180, 220]
+"go_home/tab_village" = [180, 1700, 180, 220]
+"go_home/tab_fellow" = [360, 1700, 180, 220]
+"go_home/tab_stage" = [540, 1700, 180, 220]
+"go_home/tab_drakenberg" = [720, 1700, 180, 220]
+"go_home/tab_storage" = [900, 1700, 180, 220]
+# Back arrow of sub-menus: bottom-left corner only.
+"go_home/back" = [0, 1760, 200, 160]
+# Banquet gift dialog: "Gift Money" must be the top row (its Save is tapped at a fixed spot).
+"banquet/gift_money" = [300, 570, 260, 100]
+# Attend list: join the top-left banquet (the oldest; the only one if there is just one).
+"banquet/join" = [60, 900, 460, 120]
+# Guild Donation: only the Basic row (gold). The rows below cost gems.
+"guild/basic_donate" = [740, 700, 320, 200]
+"guild/donated" = [740, 700, 320, 200]

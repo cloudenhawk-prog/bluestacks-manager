@@ -1,0 +1,22 @@
+# Drakenberg > Trading Post: claim the counter's gold, then Negotiate once with Quick Negotiate
+# (all teams in one go). Shop and My Counter are left alone. Starts and ends on Drakenberg.
+# Reference shots: screenshots/trading_post/ (main, claimed, quick_on, quick_negotiate, battle_results).
+label = "Trading Post"
+steps = [
+  "tab drakenberg",
+  "sleep 3",                          # on entry Drakenberg may auto-scroll right (new accounts)
+  "until trading_post/label: swipe right", # drag left until the label shows (auto-scroll can undo a drag)
+  "tap trading_post/label",
+  "wait trading_post/title",
+  "tap 637 285",                      # claim earnings: the coin looks different as it fills, so a fixed spot
+  "tap? trading_post/quick_off",      # tick Quick Negotiate (skipped if already ticked)
+  "wait trading_post/quick_on",
+  "tap 850 1420",                     # Negotiate
+  "wait trading_post/negotiate_title",
+  "tap trading_post/go",              # green Quick Negotiate
+  # Then Battle Results comes up, or (already negotiated today) only a floating text and the
+  # dialog stays. Both close with the same red X: close until the Trading Post shows again.
+  "until trading_post/title: tap go_home/close",
+  "tap 75 1850",                      # back to Drakenberg
+  "tab drakenberg",
+]

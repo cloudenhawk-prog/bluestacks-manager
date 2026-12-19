@@ -8,3 +8,4 @@ __pycache__/
 # Debug output (timestamped screenshots); named reference shots stay tracked
 screenshots/[0-9]*.png
 failures/
+.bsm-ui.json

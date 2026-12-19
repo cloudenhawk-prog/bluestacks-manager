@@ -158,16 +158,19 @@ Step words (ID = image id `<action>/<name>`; a number at the end of `wait`/`tap 
 | Step | Does |
 |------|------|
 | `wait ID [ID ...] [SECONDS]` | wait until any of them is visible |
-| `tap ID [SECONDS]` | wait for ID, then tap its center |
+| `tap ID [ID...] [SECONDS]` | wait for ID, then tap its center. With several IDs: whichever shows first |
 | `tap X Y` / `tap nav.city` | tap a fixed point, or a point from layout.toml |
-| `tap? ID` | tap ID if it's visible now, otherwise go on |
-| `gone ID` | wait until ID is no longer visible |
+| `tap? ID [ID...] [else X Y]` | tap ID (or whichever of several shows) if visible now; otherwise tap X Y if given, else go on. For scenes that advance on any tap but sometimes show a button |
+| `gone ID [SECONDS]` | wait until ID is no longer visible |
 | `swipe up\|down\|left\|right [X Y]` | swipe all the way that way, from X Y (default: the center) |
 | `back` | Android back |
 | `home [SECONDS]` | close popups until home |
+| `tab NAME [SECONDS]` | be on that bottom-menu tab (home, village, fellow, stage, drakenberg, storage): closes popups, switches tab if needed. Start every task with it |
 | `sleep SECONDS` | fixed pause |
 | `repeat N: STEP` | do STEP N times |
 | `while ID: STEP` | do STEP as long as ID is visible (at most 50 times) |
+| `until ID: STEP` | do STEP until ID is visible, checking before every round (at most 50 times). For "claim until done": nothing if already done, an extra round if a tap was missed |
+| `if ID: STEP` | do STEP once if ID is visible, otherwise skip it (e.g. press Go only with stamina left) |
 
 ## Command line
 - `python -m bsm --account Slime --routine minimal_checkin` runs a routine for one account. Use `--account all` for every account.

@@ -1,0 +1,27 @@
+# Drakenberg > Hall of Fame (leftmost view): grab the fairy if she's there (some days, lots of
+# gems), then Celebrate (daily). Starts and ends on Drakenberg.
+# Fairy: top left with a "Tap to congratulate" bubble. She bobs around, the bubble doesn't, so
+#   the bubble says she's there and the tap goes on her. -> The Rising Prominent (entries vary)
+#   -> green Congratulate -> speech -> Congratulations -> back.
+# Celebrate: gold beer glasses (greyed out once done) -> speech -> Congratulations -> Blessing -> back.
+# The speech can't be skipped right away, hence the pause before tapping through.
+# Reference shots: screenshots/hall_of_fame/.
+label = "Hall of Fame"
+steps = [
+  "tab drakenberg",
+  "sleep 3",                                # on entry Drakenberg may auto-scroll right (new accounts)
+  "until hall_of_fame/label: swipe right", # drag left until the label shows (auto-scroll can undo a drag)
+  "tap hall_of_fame/label",
+  "wait hall_of_fame/title",
+  # Fairy (some days)
+  "while hall_of_fame/fairy: tap 100 470",  # tap her while her bubble shows
+  "tap? hall_of_fame/congratulate",
+  "sleep 3",
+  "until hall_of_fame/title: tap 540 1230", # speech, Congratulations: tap through
+  # Celebrate (daily)
+  "tap? hall_of_fame/celebrate",            # skipped once greyed out
+  "sleep 3",
+  "until hall_of_fame/title: tap 540 1230", # speech, Congratulations, Blessing
+  "tap 75 1850",                            # back to Drakenberg
+  "tab drakenberg",
+]

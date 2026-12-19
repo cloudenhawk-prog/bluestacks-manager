@@ -1,0 +1,28 @@
+# Drakenberg > Banquet (leftmost view): attend one banquet another player hosts. My Banquet,
+# Shop, Records and Leaderboard are left alone. Starts and ends on Drakenberg.
+# - Attend (bottom) opens the list; join the top-left one (oldest, or the only one).
+# - Inside: Quick Seat must be ticked. Ticking it opens "Choose A Gift": only ever the top row,
+#   Gift Money (gold). The rows below cost gems / items, so Save is tapped only when "Gift Money"
+#   is seen in the top row's spot.
+# - Take Seat -> "Successfully Attended" (Tap to continue) -> back out (party, Banquet).
+# - The attended banquet then leaves the list; others still show Attend. Whether a second one
+#   counts / is allowed is unknown, so the flow attends one.
+# Reference shots: screenshots/banquet/.
+label = "Banquet"
+steps = [
+  "tab drakenberg",
+  "sleep 3",                                 # on entry Drakenberg may auto-scroll right (new accounts)
+  "until banquet/label: swipe right",        # drag left until the label shows (auto-scroll can undo a drag)
+  "tap banquet/label",
+  "wait banquet/title",
+  "tap banquet/attend",
+  "wait banquet/list_title",
+  "tap banquet/join",                        # green Attend of the top-left banquet
+  "wait banquet/take_seat",
+  "tap? banquet/quick_off",                  # tick Quick Seat if it's off: opens Choose A Gift
+  "if banquet/gift_money: tap 810 696",      # Save on Gift Money (top row only)
+  "wait banquet/quick_on",
+  "tap banquet/take_seat",
+  "tap go_home/dismiss 30",                  # Successfully Attended: Tap to continue
+  "tab drakenberg",                          # back out: party, Banquet, Drakenberg
+]

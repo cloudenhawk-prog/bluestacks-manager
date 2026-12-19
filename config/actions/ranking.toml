@@ -1,0 +1,28 @@
+# Drakenberg > Ranking: Respect in all 4 categories, Cross Server and Server (8 gem rewards).
+# Starts by making sure it's on Drakenberg (closing popups / switching tab if needed), ends there.
+# Each Respect gives a reward screen ("Tap to continue") and jumps to the next category by itself;
+# after the 4th the button reads "Respected". So each half taps the Respect spot until Respected
+# shows: none if already claimed, one more round if the game didn't register a tap.
+# Reference shots: screenshots/drakenberg/, screenshots/ranking/.
+label = "Ranking"
+steps = [
+  "tab drakenberg",
+  "sleep 3",                       # on entry Drakenberg may auto-scroll right (to Golemore Mine)
+  "until ranking/label: swipe right", # drag left until the label shows (auto-scroll can undo a drag)
+  "tap ranking/label",
+  "wait ranking/cross_server",
+  "tap 290 975",                   # first category: its "Fellow Power" banner (not the player portrait)
+  "wait ranking/respect ranking/respected",
+  "until ranking/respected: tap 873 1685",   # Respect / Tap to continue
+  "tap 75 1850",                   # back to the overview
+  "wait ranking/cross_server",
+  "tap 987 1850",                  # Server
+  "wait ranking/server",
+  "tap 537 600",                   # first category: its "Fellow Power" banner (not the portrait)
+  "wait ranking/respect ranking/respected",
+  "until ranking/respected: tap 873 1685",
+  "tap 75 1850",                   # back to the overview
+  "wait ranking/server",
+  "tap 75 1850",                   # back to Drakenberg
+  "tab drakenberg",
+]

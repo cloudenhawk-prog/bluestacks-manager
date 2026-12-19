@@ -15,16 +15,20 @@ loaded, so typos show up before a run.
 Steps (ID = image id <action>/<name>, e.g. enter_game/start; a number at the end of
 wait/tap/home = how long to wait before giving up, in seconds):
   wait ID [ID ...] [SECONDS]      wait until any of them is visible
-  tap ID [SECONDS]                wait for ID and tap its center
+  tap ID [ID...] [SECONDS]         wait for ID (or whichever of several shows first) and tap its center
   tap X Y                         tap a fixed point (or a layout.toml key like nav.city)
-  tap? ID                         tap ID if it's visible now, otherwise go on
-  gone ID                         wait until ID is no longer visible
+  tap? ID [ID...] [else X Y]      tap ID (or whichever of several) if visible; otherwise tap X Y, or skip
+  gone ID [SECONDS]               wait until ID is no longer visible
   swipe up|down|left|right [X Y]  drag that way from X Y (default: center) until the list ends
   back                            Android back button
   home [SECONDS]                  close popups until the home screen is clean
+  tab NAME [SECONDS]              be on that bottom-menu tab (home, village, fellow, stage,
+                                  drakenberg, storage): closes popups, switches tab if needed
   sleep SECONDS                   (prefer wait; use only when there is nothing to wait for)
   repeat N: STEP                  do STEP N times
   while ID: STEP                  do STEP as long as ID is visible
+  until ID: STEP                  do STEP until ID is visible (checked before every round)
+  if ID: STEP                     do STEP once if ID is visible, otherwise skip it
 """
 
 from collections.abc import Callable
@@ -135,10 +139,13 @@ def split_timeout(args: list[str]) -> tuple[list[str], float | None]:
 def tap(args: list[str]) -> Step:
     if args and "/" in args[0]:
         rest, timeout = split_timeout(args)
-        (template_id,) = template_ids(rest)
+        ids = template_ids(rest, count=None)
 
         def step(s: Session) -> None:
-            s.tap_on(template_id, timeout)
+            if len(ids) == 1:
+                s.tap_on(ids[0], timeout)
+            else:  # whichever shows first
+                s.tap(*s.wait_for(*ids, timeout=timeout).center)
             s.settle()
     elif len(args) == 1 and "." in args[0]:
         key = args[0]
@@ -158,16 +165,24 @@ def tap(args: list[str]) -> Step:
 
 
 def tap_if_visible(args: list[str]) -> Step:
-    (template_id,) = template_ids(args)
+    fallback = None
+    if "else" in args:
+        i = args.index("else")
+        args, fallback = args[:i], tuple(numbers(args[i + 1:], 2))
+    ids = template_ids(args, count=None)
 
     def step(s: Session) -> None:
-        s.require(template_id)
-        m = s.find(template_id)
+        s.require(*ids)
+        m = s.find(*ids)
         if m:
+            s.log(f"Found {m.id} ({m.confidence:.2f})")
             s.tap(*m.center)
             s.settle()
+        elif fallback:
+            s.tap(*fallback)
+            s.settle()
         else:
-            s.log(f"  ({template_id} not visible, skipped)")
+            s.log(f"  ({' / '.join(ids)} not visible, skipped)")
 
     return step
 
@@ -179,8 +194,9 @@ def wait(args: list[str]) -> Step:
 
 
 def gone(args: list[str]) -> Step:
+    args, timeout = split_timeout(args)
     (template_id,) = template_ids(args)
-    return lambda s: s.wait_gone(template_id)
+    return lambda s: s.wait_gone(template_id, timeout)
 
 
 def back(args: list[str]) -> Step:
@@ -207,6 +223,14 @@ def home(args: list[str]) -> Step:
         raise ValueError("takes at most a timeout in seconds")
     timeout = numbers(args, 1, float)[0] if args else None
     return lambda s: nav.go_home(s, timeout)
+
+
+def tab(args: list[str]) -> Step:
+    args, timeout = split_timeout(args)
+    if len(args) != 1 or args[0] not in nav.TABS:
+        raise ValueError(f"expects a tab name ({', '.join(nav.TABS)}), optionally followed by seconds")
+    name = args[0]
+    return lambda s: nav.go_to(s, name, timeout)
 
 
 def sleep(args: list[str]) -> Step:
@@ -238,6 +262,33 @@ def while_visible(args: list[str], body: Step) -> Step:
     return step
 
 
+def if_visible(args: list[str], body: Step) -> Step:
+    (template_id,) = template_ids(args)
+
+    def step(s: Session) -> None:
+        s.require(template_id)
+        if s.find(template_id):
+            body(s)
+        else:
+            s.log(f"  ({template_id} not visible, skipped)")
+
+    return step
+
+
+def until_visible(args: list[str], body: Step) -> Step:
+    (template_id,) = template_ids(args)
+
+    def step(s: Session) -> None:
+        s.require(template_id)
+        for _ in range(WHILE_LIMIT):
+            if s.find(template_id):
+                return
+            body(s)
+        s.fail(f"{template_id} still not visible after {WHILE_LIMIT} rounds")
+
+    return step
+
+
 WORDS: dict[str, Callable[[list[str]], Step]] = {
     "wait": wait,
     "tap": tap,
@@ -246,9 +297,12 @@ WORDS: dict[str, Callable[[list[str]], Step]] = {
     "swipe": swipe,
     "back": back,
     "home": home,
+    "tab": tab,
     "sleep": sleep,
 }
 LOOPS: dict[str, Callable[[list[str], Step], Step]] = {
     "repeat": repeat,
     "while": while_visible,
+    "until": until_visible,
+    "if": if_visible,
 }

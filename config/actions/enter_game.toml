@@ -1,14 +1,20 @@
 # Game loaded -> START tapped. Written by hand in the same format Record action saves.
-# 1. wait until the game has loaded: the Notice always shows then (up to 180s)
-# 2. tap to dismiss the Notice
-# 3. wait for the START screen ("TAP TO START")
-# 4. tap it
-# Images: images/enter_game/notice/, images/enter_game/start/.
+# 1. wait until the game has loaded: the Notice shows then (up to 180s), or, rarely,
+#    the privacy popup ("Your privacy is important to us!") comes first
+# 2. privacy popup: Settings -> Save + Exit (keeps Marketing/Measurement off).
+#    Each line does nothing when the popup isn't there.
+# 3. tap to dismiss the Notice
+# 4. wait for the START screen ("TAP TO START") and tap it
+# Images: images/enter_game/. Reference shots: screenshots/consent*.png, notice.png, start.png.
 # Popups after START are not handled here: add the go_home step after it in a routine.
 label = "Enter Game"
 steps = [
-  "wait enter_game/notice 180",
+  "wait enter_game/notice enter_game/consent 180",
+  "while enter_game/consent: tap enter_game/consent_settings",
+  "wait enter_game/notice enter_game/consent_save 60",
+  "while enter_game/consent_save: tap enter_game/consent_save",
+  "wait enter_game/notice 60",
   "tap 540 1800",
-  "wait enter_game/start",
+  "wait enter_game/start 60",
   "tap enter_game/start",
 ]

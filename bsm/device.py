@@ -29,12 +29,30 @@ class Device:
         return self._run("-s", self.serial, *args, check=True).stdout
 
     def start_instance(self) -> None:
-        subprocess.Popen(
-            [str(self.settings.player), "--instance", self.instance],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=NO_WINDOW,
-        )
+        """Start BlueStacks as its own process, so closing this tool (or killing its
+        process tree) never closes BlueStacks with it."""
+        args = [str(self.settings.player), "--instance", self.instance]
+        # Ask Windows (WMI) to start it: then it isn't our child at all, so no job object
+        # or process-tree kill around this tool can take it down.
+        command = f'"{args[0]}" --instance {self.instance}'.replace("'", "''")
+        wmi = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             f"(Invoke-CimMethod -ClassName Win32_Process -MethodName Create "
+             f"-Arguments @{{CommandLine='{command}'}}).ReturnValue"],
+            capture_output=True, text=True, creationflags=NO_WINDOW,
+        ) if NO_WINDOW else None
+        if wmi is not None and wmi.returncode == 0 and wmi.stdout.strip() == "0":
+            return
+        detached = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        breakaway = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0)
+        for flags in (detached | breakaway, detached):  # breakaway is refused inside some job objects
+            try:
+                subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True)
+                return
+            except OSError:
+                continue
+        raise RuntimeError(f"Couldn't start BlueStacks: {args}")
 
     def is_connected(self) -> bool:
         self._run("connect", self.serial)

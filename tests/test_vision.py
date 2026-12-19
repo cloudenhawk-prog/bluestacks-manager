@@ -61,7 +61,7 @@ def test_template_bigger_than_region_is_skipped():
 
 
 def test_match_settings_round_trip():
-    tid = "enter_game/start"
+    tid = "enter_game/notice"
     assert vision.match_settings(tid) == {}
     vision.save_match_settings(tid, {"threshold": 0.8})
     vision.save_match_settings(tid, {"color_tolerance": 35})

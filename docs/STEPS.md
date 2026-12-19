@@ -15,10 +15,13 @@ launch ──► enter_game ──► go_home ──► action ──► action 
 5. **Close** (optional).
 
 ## Home
-- **Home is the hub.** Returning there is how we recover.
+- Inside a sub-menu (Ranking, Trading Post, ...) the bottom menu is replaced by a back arrow in the bottom-left: `go_home/back`, tapped by `tab`/`home` to climb out.
+- **Home is the hub for recovery** (a routine goes home after a failed action). Tasks themselves start with `tab <their tab>` and end on that tab.
 - **Detected by the bottom menu only.** `go_home/tab_<tab>` is a crop of that tab while it's *selected*.
 - A popup dims the menu, and the color check rejects that. So home means home with nothing on top.
-- Bottom tabs: Home, Village, Fellows, City, Inventory. Positions go in [config/layout.toml](../config/layout.toml) under `[nav]`.
+- Bottom tabs: Home, Village, Fellow, Stage, Drakenberg, Storage. Positions are in [config/layout.toml](../config/layout.toml) under `[nav]`.
+- The selected tab has a golden glow behind it. `go_home/tab_<tab>` is a crop of that glow on the tab's left edge, searched only in that tab's slot (`[regions]`), threshold 0.95. The icons look the same selected or not, so a crop of the icon can't tell them apart.
+- The top of Home is full of event shortcuts: never tap there.
 
 ## Getting home: the handler table
 `go_home` looks at each screenshot and acts on the first thing it recognizes (`HANDLERS` in [bsm/nav.py](../bsm/nav.py)):
@@ -26,18 +29,19 @@ launch ──► enter_game ──► go_home ──► action ──► action 
 | Seen | Action |
 |------|--------|
 | `go_home/tab_home` | done |
-| `go_home/close` (any variant) | tap it |
+| `go_home/close` (any X style: round X with ring, X on teal circle) | tap it |
+| `go_home/dismiss` (Not now, Claim, Tap to continue) | tap it |
 | `go_home/tab_<other tab>` | tap `nav.home` |
 | nothing known | wait, loosening matching as time passes; fail with a report after the timeout |
 
-To teach it a new popup, add its close button as another `go_home/close` image (recorder: *5 Save image only*, box it, pick `go_home/close` from the list).
+To teach it a new popup, add its close button as another `go_home/close` image, or a text button as `go_home/dismiss` (recorder: *5 Save image only*, box it, pick the id from the list). Crop only the X itself, not the background around it: the same X then matches on every popup. Never add buy buttons.
 
 ## Actions
 | Action | Status |
 |--------|--------|
-| `launch` (built-in) | 🧪 |
-| `enter_game` (recorded file) | 🧪 Notice + START verified on screenshots |
-| `go_home` (built-in) | 🧪 needs `go_home/tab_home`, `go_home/close` and `[nav]` positions |
+| `launch` (built-in) | ✅ on Fire |
+| `enter_game` (hand-written file) | ✅ on Fire, incl. privacy popup |
+| `go_home` (built-in) = Flow 2 | 🧪 every image checked on Fire; full run from the panel pending |
 | `close_game` (built-in) | 🧪 |
 
 ### To record
@@ -54,15 +58,18 @@ Each needs a path from home, the presses, and a way to see that it's done.
 | museum | daily Museum | ⬜ ❓ |
 
 ## Routines
-- `start_game`: launch + enter_game.
+- `start_game` (Flow 1): launch + enter_game.
+- `dismiss_popups` (Flow 2): go_home.
+- Keep flows separate so each can be tested on its own. In-game flows start and end on Home.
 - To build: e.g. *Minimal Check-in* = launch, enter_game, go_home, then the dailies. Use *Routine...* in the UI.
 
 ## Known game behavior
+- Rarely, before the Notice: a privacy popup ("Your privacy is important to us!"). Settings → Save + Exit keeps everything off.
 - The Notice popup **always** appears once the game has loaded. If it isn't visible yet, the game is still loading.
 - Notice and START look the same for every account, so there is one shared image each.
 - Tapping (540, 1800) closes the Notice and shows START ("TAP TO START").
-- After START comes a series of popups (events, deals) that varies, then home.
-- Home: bottom menu with Home, Village, Fellows, City, Inventory. The selected tab looks different. Many event icons at the top.
+- After START: loading (10–40 s, longer with an update download), sometimes a Play Games "Create a profile" sheet (Not now), Offline Earnings (Claim), reward screens (Tap to continue), then event/offer popups in varying order, each with an X in its top right. Reference shots: `screenshots/popups/`.
+- Home: an elven village; bottom menu Home, Village, Fellow, Stage, Drakenberg, Storage (`screenshots/tabs/`).
 
 ## Capturing (at the BlueStacks PC)
 How to record, crop and name things: [USAGE.md](USAGE.md).

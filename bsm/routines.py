@@ -2,6 +2,7 @@
 
     label = "Minimal check-in"
     actions = ["launch", "enter_game", "daily_quest_a"]
+    order = 3   # optional: position among the UI's routine buttons
 
 Made with Routine... in the UI, or written by hand. Action names are
 built-in steps or files in config/actions/.
@@ -38,12 +39,17 @@ def load_routines() -> dict[str, Routine]:
         if unknown:
             raise ValueError(f"{where}: unknown actions {unknown}")
         routines[name] = Routine(name, r.get("label", label(name)), r.get("actions", []))
-    return routines
+    # Optional `order = N` puts flows in sequence in the UI; the rest follow by name.
+    files = read_folder(ROUTINES_DIR)
+    return dict(sorted(routines.items(), key=lambda kv: (files[kv[0]].get("order", 999), kv[0])))
 
 
 def save_routine(name: str, title: str, actions: list[str]) -> Path:
     path = ROUTINES_DIR / f"{name}.toml"
+    order = read_folder(ROUTINES_DIR).get(name, {}).get("order")
     write_list_file(path, title, "actions", actions)
+    if order is not None:  # keep the UI position when re-saving
+        path.write_text(path.read_text(encoding="utf-8") + f"order = {int(order)}\n", encoding="utf-8")
     return path
 
 

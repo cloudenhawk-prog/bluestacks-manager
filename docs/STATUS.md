@@ -1,8 +1,11 @@
 # Status
 
-Compare against [GOAL.md](GOAL.md). Plan and open questions: [STEPS.md](STEPS.md). How to use it: [USAGE.md](USAGE.md). How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
+Compare against [GOAL.md](GOAL.md). Plan and open questions: [STEPS.md](STEPS.md). Daily task list: [TASKS.md](TASKS.md). How to use it: [USAGE.md](USAGE.md). How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Built
+- **Instances come from BlueStacks** (`bluestacks.conf`): every instance by its Multi-Instance Manager name (Recoil, Fire, Days, Wuwa, Kitai) with its ADB port. `accounts.json` only renames/adds. Main instance: **Fire** = `Pie64_1`, `127.0.0.1:5565`.
+- **Flows are separate routines** (buttons in order, `order = N`): **Start game** (Flow 1: boot → game → privacy popup → Notice → START) and **Dismiss popups** (Flow 2: `go_home`, close everything until Home). Later in-game flows start and end on Home.
+- **Control panel**: instance picker (remembers the last one), ADB / Android / Game lights, run timer, colored log.
 - `bsm` package in layers: device (ADB), vision (templates), session (see/wait/tap), nav (home hub), steps (built-ins), actions (interpreter), routines, recorder, ui.
 - **Actions as files** (`config/actions/*.toml`), made by recording or by hand. Built-ins: `launch`, `go_home`, `close_game`.
 - **Recorder** (*● Record action...*): name first, then a live mirror with hover coordinates.
@@ -22,7 +25,15 @@ Compare against [GOAL.md](GOAL.md). Plan and open questions: [STEPS.md](STEPS.md
 - No per-account data: screenshots, images, actions and routines are shared.
 - CLI: `--routine NAME`, `--run ACTION|TOOL`, `--account NAME|all`.
 
+## Verified on Fire (2026-12-19)
+- **Flow 1** from the control panel, cold start: launch → Notice → START in 54 s.
+- Privacy popup ("Your privacy is important to us!") handled by Settings → Save + Exit (all off).
+- Launch reconnects ADB while booting (BlueStacks drops the TCP connection during boot).
+- **Flow 2** popups, step by step with the same images: Play Games "Create a profile" (Not now), Offline Earnings (Claim), Congratulations (Tap to continue), 8 event/offer popups (two X styles), then Home. Tab detection checked on all six tabs.
+- **Not yet:** Flow 2 run end to end from the control panel right after Flow 1.
+
 ## Verified (offline, fake device replaying screenshots/)
+- Flow 2 on the real popup screenshots in `screenshots/popups/`, in the recorded order; never taps below y=1250 except Not now.
 - `enter_game`: loading → Notice → tap → START → tap.
 - Loosening finds a degraded Notice (0.84 < 0.85) at level 1 and logs the threshold tip. A `match.toml` threshold makes it match at once. Clearing it removes the file.
 - A timeout writes a report with Where, Waiting for, scores, loosening level, log tail and screenshot.
@@ -32,14 +43,15 @@ Compare against [GOAL.md](GOAL.md). Plan and open questions: [STEPS.md](STEPS.md
 - **Not yet:** the Tk UI and recorder (no Tk on the dev box), and anything in the real game after START.
 
 ## Known gaps
-- No `go_home/tab_*` or `go_home/close` images yet, so `go_home`, and recovery inside routines, can't work yet.
+- A popup with a new kind of close button stops Flow 2 with a failure report: add its button as another `go_home/close` (X) or `go_home/dismiss` (text) image.
 - No daily actions recorded yet.
+- Two timing tests in test_steps.py fail on Windows by ~0.02 s (pre-existing).
 
 ## Next
-1. On Windows: run *Start game*, then capture the go_home images (STEPS.md, Part 1).
-2. Record the first daily action and build a routine from it.
+1. Run Start game → Dismiss popups from the control panel a few times to prove Flow 2.
+2. Record the first daily action (Home → ... → Home) and build a routine from it.
 3. Tune strictness with What's on screen and the loosening tips in the log.
 
 ## Run
 - UI: `python -m bsm`
-- Headless: `python -m bsm --account Slime --routine start_game` (or `--account all`, or `--run go_home`).
+- Headless: `python -m bsm --account Fire --routine start_game`, then `--routine dismiss_popups` (or `--account all`).

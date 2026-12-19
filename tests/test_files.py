@@ -78,3 +78,10 @@ def test_routine_file_name_must_be_lowercase():
 )
 def test_to_name(title, name):
     assert to_name(title) == name
+
+
+def test_resaving_a_routine_keeps_its_order():
+    from bsm.routines import load_routines, save_routine
+    save_routine("start_game", "Start game", ["launch"])
+    assert list(load_routines())[0] == "start_game"
+    assert load_routines()["start_game"].actions == ["launch"]

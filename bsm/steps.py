@@ -68,7 +68,10 @@ def launch(s: Session) -> None:
     s.log(f"Starting BlueStacks instance {s.account.instance}...")
     s.device.start_instance()
     s.connect()
-    s.wait_until(s.device.is_booted, "Android boot", s.settings.timeouts["boot"])
+    # BlueStacks drops TCP ADB connections while it boots: reconnect on every poll.
+    s.wait_until(
+        lambda: s.device.is_connected() and s.device.is_booted(), "Android boot", s.settings.timeouts["boot"]
+    )
     s.log("Launching game...")
     s.device.launch_app(s.settings.package)
     s.wait_until(lambda: s.device.is_running(s.settings.package), "game process")

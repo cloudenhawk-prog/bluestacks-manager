@@ -2,12 +2,12 @@
 {
   "accounts": [
     {
-      "name": "Angel",
+      "name": "Wuwa",
       "instance": "Pie64_3",
       "device": "127.0.0.1:5585"
     },
     {
-      "name": "Slime",
+      "name": "Days",
       "instance": "Pie64_2",
       "device": "127.0.0.1:5575"
     }

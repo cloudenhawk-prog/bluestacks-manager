@@ -1,0 +1,67 @@
+# Daily tasks
+
+What the bot should do each day, grouped by the bottom-menu tab they live in. One action per task, named after the place (`config/actions/<name>.toml`), and one routine per tab that runs them.
+
+Every task **starts by checking it's on its own tab** (`tab drakenberg`: closes popups and switches tab if needed) **and ends there**, not on Home. Inside the tab it first goes to a stable starting view, e.g. Drakenberg dragged all the way left or right, so the places are always at the same spot.
+
+Re-runnable: a task looks for the "done" state (e.g. Ranking's *Respected*) instead of tapping a fixed number of times, so an already-claimed task passes straight through and a tap the game didn't register just costs one more round (`until ID: STEP`).
+
+**Testing:** once-a-day steps can't be re-run on the same account. Each one runs live once while the task is built (saving a reference screenshot of every screen), the rest is offline replays of those screenshots, and the full pass is done later on a fresh account. Navigation (tabs, dragging, opening/closing menus) can be re-run any time.
+
+Status: ✅ proven on a fresh account · 🧪 built, steps seen live once · ⬜ todo
+
+## Drakenberg
+The city view drags left/right. Everything is reachable from the leftmost or the rightmost view (reference: `screenshots/drakenberg/`).
+
+| Task | What | Status |
+|------|------|--------|
+| Ranking | Cross Server and Server: Respect 4× each (each gives gems and jumps to the next category) | 🧪 |
+| Trading Post | claim the counter gold, tick Quick Negotiate, Negotiate once (closes Battle Results) | 🧪 |
+| Hall of Fame | fairy (some days) → Congratulate; then Celebrate (greyed once done); taps through speeches | 🧪 |
+| Roaming | tick Quick Roaming, Go once if stamina (spends all), close results + encounters (SKIP, Tap to continue; several in a row); contract letter: story, cut scene, New Family, tap under the banquet invitation (never Go) | 🧪 |
+| Guild | Basic Donation (1000 gold) 4×, never the gem rows; closes the optional entry notice. Not in a guild: different page, not handled yet | 🧪 |
+| Goldmore Mine | Quick Clear once, then 5 Guild Assistance attacks | ⬜ |
+| Archdemon Temple Challenge | challenge each of the 1–3 daily challenges once, claim gems | ⬜ |
+| Banquet | attend 1 banquet: top-left of the list, Quick Seat with Gift Money (top row only) | 🧪 |
+
+## Stage
+| Task | What | Status |
+|------|------|--------|
+| Go | fight once in the campaign | ⬜ |
+| Expo | trigger Advertising if energy > 100 | ⬜ |
+
+## Village
+| Task | What | Status |
+|------|------|--------|
+| Magic Farm | Quick Harvest, handle farm incidents, Quick Plant, Deliver All on **Trade Orders only** (never standard orders) | ⬜ |
+| Inn | bulk serve (auto serve is on, so 1 tap). A rare special customer can block it: learn when seen | ⬜ |
+| Apothecary | free 2 h idle earning once, claim idle earnings, restock | ⬜ |
+| School | name, educate, graduate as possible | ⬜ |
+| Union Hall | start graduate searches for all available graduates | ⬜ |
+| Field Trip | trigger once (daily quest) | ⬜ |
+| Familiar | dispatch, Explore ×20, claim daily reward, claim Familiar Tower earnings | ⬜ |
+| Treasure Hunt | Quick Auto Sweep as often as possible (usually 1–2), use all bombs first, claim daily reward | ⬜ |
+| Museum | claim daily earnings | ⬜ |
+| Farmland | claim earnings once | ⬜ |
+| Buildings | upgrade a building 5× (daily quest) | ⬜ |
+| Fish | claim idle bait, bulk fishing twice (a level-up can leave some unused) | ⬜ |
+
+## Home
+| Task | What | Status |
+|------|------|--------|
+| Dates | auto date once; kids can trigger a series of popups | ⬜ |
+| Tasks | claim task rewards / daily quest completions | ⬜ |
+| Mails | claim mail rewards | ⬜ |
+| Profile | claim the daily gem reward from profile rank | ⬜ |
+
+## Other
+| Task | What | Status |
+|------|------|--------|
+| Shop | daily shop purchases (which ones: ❓) | ⬜ |
+
+## To consider (not planned)
+Ideas we decided to leave out for now; revisit only if they turn out to serve a goal of the tool.
+
+| Task | Why it's parked |
+|------|-----------------|
+| Banquet: start our own banquet (My Banquet, unlocked by contracts) | not useful for what the tool is meant to do |

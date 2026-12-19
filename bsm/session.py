@@ -20,6 +20,22 @@ DIRECTIONS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 HISTORY = 80  # log lines kept for failure reports
 
 
+def view_moved(before: np.ndarray, after: np.ndarray, min_shift: float) -> bool:
+    """Did the view scroll between two frames? Measures how far the picture shifted
+    (phase correlation), so idle animations (clouds, people, pulsing arrows) don't count."""
+    scale = 4
+
+    def small(image: np.ndarray) -> np.ndarray:
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+        h, w = gray.shape
+        return cv2.resize(gray, (w // scale, h // scale), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+    (dx, dy), response = cv2.phaseCorrelate(small(before), small(after))
+    if response < 0.2:  # not the same picture shifted: something else is on screen
+        return True
+    return float(np.hypot(dx, dy)) * scale >= min_shift
+
+
 class Cancelled(Exception):
     pass
 
@@ -196,6 +212,9 @@ class Session:
             tip.append(f"threshold = {m.confidence - 0.02:.2f}")
         if m.color_diff > color:
             tip.append(f"color_tolerance = {m.color_diff + 5:.0f}")
+        if not tip:  # it simply appeared late; normal matching would have found it too
+            self.log(f"Found {m.id} ({m.confidence:.2f})")
+            return
         self.log(
             f"Found {m.id} ({m.confidence:.2f}, color {m.color_diff:.1f}) only with loosened matching. "
             f"To match it right away, set {', '.join(tip) or 'a lower threshold'} for it (Match strictness...)"
@@ -233,7 +252,7 @@ class Session:
             self.device.swipe(x1, y1, x2, y2, int(cfg["duration"]))
             self.settle()
             after = self.capture()
-            if np.abs(after.astype(np.int16) - before).mean() < cfg["still"]:
+            if not view_moved(before, after, cfg["still"]):
                 return
             before = after
         self.log(f"  (still moving after {int(cfg['max'])} swipes)")

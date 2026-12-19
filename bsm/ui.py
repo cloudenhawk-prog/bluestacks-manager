@@ -1,6 +1,8 @@
+import json
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import font, messagebox, simpledialog, ttk
@@ -8,13 +10,34 @@ from tkinter.scrolledtext import ScrolledText
 
 from . import vision
 from .actions import Action, load_actions
-from .config import Account, load_accounts, load_settings, to_name
+from .config import ROOT, Account, load_accounts, load_settings, to_name
+from .device import Device
 from .recorder import Recorder
 from .routines import Routine, load_routines, run, run_routine, save_routine
 from .session import Session
 from .steps import TOOLS, label
 
 COLUMNS = 3
+STATE_FILE = ROOT / ".bsm-ui.json"  # last picked instance; gitignored
+STATUS_EVERY = 4000  # ms between instance status checks
+
+# Log line -> tag (first match wins).
+LOG_TAGS = [("FAILED", "bad"), ("ERROR", "bad"), ("Action failed", "bad"), ("Done", "good"),
+            ("] ==", "head"), ("] --", "head")]
+
+
+def load_ui_state() -> dict:
+    try:
+        return json.loads(STATE_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_ui_state(**values) -> None:
+    try:
+        STATE_FILE.write_text(json.dumps({**load_ui_state(), **values}))
+    except OSError:
+        pass
 
 Job = Callable[[Session], object]
 
@@ -233,22 +256,34 @@ class App(tk.Tk):
         root = ttk.Frame(self, padding=16)
         root.pack(fill="both", expand=True)
 
-        # Account
-        top = ttk.Frame(root)
+        # Instance: picker + live status
+        if not self.accounts:
+            messagebox.showerror(
+                "No instances",
+                "No BlueStacks instances found. Check [bluestacks] conf in config/settings.toml, "
+                "or list them in config/accounts.json.",
+            )
+            self.destroy()
+            return
+        top = ttk.LabelFrame(root, text="BlueStacks instance", padding=8)
         top.pack(fill="x")
-        ttk.Label(top, text="Account").pack(side="left")
-        self.account_var = tk.StringVar(value=self.accounts[0].name)
-        combo = ttk.Combobox(
-            top,
-            textvariable=self.account_var,
-            values=[a.name for a in self.accounts],
-            state="readonly",
-            width=16,
-        )
-        combo.pack(side="left", padx=8)
-        combo.bind("<<ComboboxSelected>>", lambda _: self.update_details())
+        names = [a.name for a in self.accounts]
+        last = load_ui_state().get("account")
+        self.account_var = tk.StringVar(value=last if last in names else names[0])
+        combo = ttk.Combobox(top, textvariable=self.account_var, values=names, state="readonly", width=16,
+                             font=bold)
+        combo.grid(row=0, column=0, rowspan=2, sticky="w", padx=(0, 12))
+        combo.bind("<<ComboboxSelected>>", lambda _: self.account_changed())
         self.details = ttk.Label(top, foreground="gray")
-        self.details.pack(side="left")
+        self.details.grid(row=0, column=1, sticky="w")
+        lights = ttk.Frame(top)
+        lights.grid(row=1, column=1, sticky="w")
+        self.lights: dict[str, tk.Label] = {}
+        for key in ("ADB", "Android", "Game"):
+            dot = tk.Label(lights, text="●", fg="gray")
+            dot.pack(side="left")
+            ttk.Label(lights, text=key).pack(side="left", padx=(0, 12))
+            self.lights[key] = dot
         self.update_details()
 
         # Routines + actions: rebuilt whenever one is saved
@@ -276,8 +311,15 @@ class App(tk.Tk):
         self.log = ScrolledText(root, height=16, font="TkFixedFont", state="disabled", wrap="word")
         self.log.pack(fill="both", expand=True)
 
+        self.log.tag_configure("bad", foreground="#c0392b")
+        self.log.tag_configure("good", foreground="#1e8449")
+        self.log.tag_configure("head", font=(font.nametofont("TkFixedFont").actual("family"), 10, "bold"))
+        self.started = 0.0
+        self.running = ""
+
         self.build_buttons()
         self.after(100, self.poll)
+        self.after(200, self.check_status)
 
     def add(self, button: ttk.Button) -> ttk.Button:
         self.buttons.append(button)
@@ -337,12 +379,40 @@ class App(tk.Tk):
         a = self.current_account()
         self.details.configure(text=f"{a.instance}  ·  {a.device}")
 
+    def account_changed(self) -> None:
+        save_ui_state(account=self.account_var.get())
+        self.update_details()
+        for dot in self.lights.values():
+            dot.configure(fg="gray")
+        self.check_status(reschedule=False)
+
+    def check_status(self, reschedule: bool = True) -> None:
+        """Ask ADB about the picked instance on a thread; the answer comes back via events."""
+        account = self.current_account()
+
+        def probe() -> None:
+            try:
+                settings = load_settings()
+                d = Device(account, settings)
+                adb = d.is_connected()
+                booted = adb and d.is_booted()
+                game = booted and d.is_running(settings.package)
+                self.events.put(("status", (account.name, {"ADB": adb, "Android": booted, "Game": game})))
+            except Exception:  # missing adb, bad config: leave the lights gray
+                pass
+
+        threading.Thread(target=probe, daemon=True).start()
+        if reschedule:
+            self.after(STATUS_EVERY, self.check_status)
+
     # -- running ---------------------------------------------------------
 
     def start(self, title: str, action: Job) -> None:
         account = self.current_account()
         self.cancel = threading.Event()
-        self.set_busy(True, f"Running: {title} ({account.name})")
+        self.running = f"{title} ({account.name})"
+        self.started = time.monotonic()
+        self.set_busy(True, f"Running: {self.running}")
         threading.Thread(target=self.worker, args=(account, action), daemon=True).start()
 
     def worker(self, account: Account, action: Job) -> None:
@@ -368,12 +438,22 @@ class App(tk.Tk):
             except queue.Empty:
                 break
             if kind == "log":
+                tag = next((t for text, t in LOG_TAGS if text in payload), ())
                 self.log.configure(state="normal")
-                self.log.insert("end", payload)
+                self.log.insert("end", payload, tag)
                 self.log.see("end")
                 self.log.configure(state="disabled")
             elif kind == "done":
-                self.set_busy(False, "Idle")
+                took = time.monotonic() - self.started
+                self.running = ""
+                self.set_busy(False, f"Idle  (last run took {took:.0f}s)")
+            elif kind == "status":
+                name, lights = payload
+                if name == self.account_var.get():
+                    for key, on in lights.items():
+                        self.lights[key].configure(fg="#27ae60" if on else "#c0392b")
+        if self.running and self.status.cget("text").startswith("Running"):
+            self.status.configure(text=f"Running: {self.running}  ·  {time.monotonic() - self.started:.0f}s")
         self.after(100, self.poll)
 
     def clear_log(self) -> None:

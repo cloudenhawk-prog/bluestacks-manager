@@ -1,0 +1,7 @@
+# Flow 2: close every popup after START (X, Not now, Claim, Tap to continue) until Home.
+# Waits out the loading after START. Run after Start game, or any time to get back Home.
+label = "Dismiss popups"
+order = 2
+actions = [
+  "go_home",
+]

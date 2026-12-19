@@ -1,4 +1,6 @@
+# Flow 1: boot BlueStacks, open the game, get past privacy popup / Notice, tap START.
 label = "Start game"
+order = 1
 actions = [
   "launch",
   "enter_game",

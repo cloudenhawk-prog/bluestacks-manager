@@ -1,9 +1,12 @@
 """Whole flows on a fake device: Enter Game, going home, routines, and run()."""
 
+import shutil
+
+import cv2
 import pytest
 from conftest import ACCOUNT, FakeDevice, add_template, dim, noise, reports, screen
 
-from bsm import nav
+from bsm import config, nav, vision
 from bsm.actions import load_actions, parse, save_action
 from bsm.routines import Routine, run, run_routine
 from bsm.session import Cancelled, StepFailed
@@ -28,12 +31,31 @@ def test_enter_game(make_session, shots):
     assert abs(x - 540) < 30 and 1650 < y < 1850, "START should be tapped on the button"
 
 
+def test_enter_game_through_the_privacy_popup(make_session, shots):
+    """privacy popup -> Settings -> Save + Exit -> Notice -> START."""
+    consent = cv2.imread(str(config.SCREENSHOTS / "consent.png"))
+    consent_settings = cv2.imread(str(config.SCREENSHOTS / "consent_settings.png"))
+
+    def on_tap(device, x, y):
+        nxt = {id(consent): consent_settings, id(consent_settings): shots["notice"],
+               id(shots["notice"]): shots["start"], id(shots["start"]): shots["loading"]}
+        device.show(nxt[id(device.current)])
+
+    d = FakeDevice(shots["loading"], consent, on_tap=on_tap)
+    load_actions()["enter_game"].run(make_session(d))
+    (sx, sy), (vx, vy), notice, (tx, ty) = d.taps
+    assert 640 < sx < 770 and 440 < sy < 476, "Settings"
+    assert 590 < vx < 720 and 1782 < vy < 1820, "Save + Exit"
+    assert notice == (540, 1800)
+    assert abs(tx - 540) < 30 and 1650 < ty < 1850, "START"
+
+
 def test_enter_game_fails_with_a_report_if_start_never_comes(make_session, shots, sandbox):
     d = FakeDevice(shots["notice"])  # tapping the Notice does nothing
     with pytest.raises(StepFailed, match="enter_game/start"):
         load_actions()["enter_game"].run(make_session(d))
     text = reports(sandbox)[0].read_text()
-    assert "Where:    action enter_game > step 3 'wait enter_game/start'" in text
+    assert "Where:    action enter_game > step 7 'wait enter_game/start 60'" in text
 
 
 # -- go_home (synthetic home screen) ------------------------------------------
@@ -48,9 +70,16 @@ POPUP = screen((dim(HOME_TAB), *HOME_XY), (CLOSE, *CLOSE_XY))  # home, darkened 
 
 
 @pytest.fixture
-def hub(settings):
+def no_go_home(sandbox):
+    """Start from no go_home images (the sandbox has copies of the real ones)."""
+    shutil.rmtree(sandbox / "images" / "go_home", ignore_errors=True)
+    vision.reload()
+
+
+@pytest.fixture
+def hub(settings, no_go_home):
     add_template(nav.HOME, HOME_TAB)
-    add_template(nav.tab_id("city"), CITY_TAB)
+    add_template(nav.tab_id("stage"), CITY_TAB)
     add_template(nav.CLOSE, CLOSE)
     settings["layout"] = {"nav": {"home": [200, 1860]}}
 
@@ -102,7 +131,7 @@ def test_go_home_timeout_report(make_session, hub, sandbox):
     assert "go_home/close" in text
 
 
-def test_go_home_needs_nav_home(make_session):
+def test_go_home_needs_nav_home(make_session, no_go_home):
     with pytest.raises(StepFailed, match="No image yet for go_home/tab_home"):
         nav.go_home(make_session(FakeDevice(screen())))
 
@@ -139,7 +168,7 @@ def test_routine_goes_home_after_a_failure_and_continues(make_session, three_act
     assert any(line.endswith("Failed: broken") for line in s.history)
 
 
-def test_routine_stops_without_nav_home(make_session, three_actions):
+def test_routine_stops_without_nav_home(make_session, three_actions, no_go_home):
     d = FakeDevice(screen())
     s = make_session(d)
     ok = run_routine(s, Routine("r", "R", ["first", "broken", "last"]))
@@ -148,7 +177,7 @@ def test_routine_stops_without_nav_home(make_session, three_actions):
     assert any("Not run: last" in line for line in s.history)
 
 
-def test_routine_failure_report_names_the_routine(make_session, three_actions, sandbox):
+def test_routine_failure_report_names_the_routine(make_session, three_actions, sandbox, no_go_home):
     run_routine(make_session(FakeDevice(screen())), Routine("minimal", "Minimal", ["broken"]))
     assert "Where:    routine minimal > action broken > step 1" in reports(sandbox)[0].read_text()
 
@@ -183,3 +212,334 @@ def test_run_unexpected_error_writes_a_report_with_traceback(sandbox):
     text = reports(sandbox)[0].read_text()
     assert "Unexpected error: KeyError('surprise')" in text
     assert "Traceback" in text
+
+
+# -- go_home on the real popups recorded on Fire (screenshots/popups/) ----------
+
+POPUPS = [  # in the order they came after START on 2026-12-19
+    "play_games_profile", "offline_earnings", "congratulations", "limited_characters", "first_recharge",
+    "evil_dragon_wedding", "aloha_bubble_island", "explore_mines", "fish_pass", "treasure_battle_pass",
+    "familiar_pass", "destined_rendezvous",
+]
+
+
+def test_go_home_closes_the_real_popups(make_session):
+    """Each popup is closed by its X, Not now, Claim or Tap to continue; home ends it."""
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / name))  # noqa: E731
+    queue = [shot(f"popups/{name}.png") for name in POPUPS] + [shot("home.png")]
+
+    def on_tap(device, x, y):
+        queue.pop(0)
+        device.show(queue[0])
+
+    d = FakeDevice(shot("loading.png"), queue[0], on_tap=on_tap)
+    nav.go_home(make_session(d), timeout=60)  # 12 popups; the suite's default is 1 s
+    assert len(d.taps) == len(POPUPS)
+    assert d.taps[0][1] > 1350, "Not now is at the bottom of the Play Games sheet"
+    assert all(y < 1250 for _, y in d.taps[1:]), "never the price buttons or the bottom menu"
+
+
+def test_go_home_switches_back_from_another_tab(make_session):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / "tabs" / f"{name}.png"))  # noqa: E731
+    home = shot("home")
+    d = FakeDevice(shot("stage"), on_tap=lambda device, x, y: device.show(home))
+    nav.go_home(make_session(d))
+    assert d.taps == [(90, 1850)]
+
+
+# -- Ranking on the real screens (screenshots/ranking/, screenshots/drakenberg/) --------
+
+
+class Game(FakeDevice):
+    """FakeDevice whose swipes can change the screen too."""
+
+    def __init__(self, *screens, on_tap=None, on_swipe=None):
+        super().__init__(*screens, on_tap=on_tap)
+        self.on_swipe = on_swipe
+
+    def swipe(self, *args):
+        super().swipe(*args)
+        if self.on_swipe:
+            self.on_swipe(self)
+
+
+def ranking_game(already_claimed: bool = False, drop_every: int = 0):
+    """The Ranking screens as a little state machine. drop_every=N ignores every Nth Respect tap (lag)."""
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, right, left = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/left")
+    cross, server, board = shot("ranking/cross_server"), shot("ranking/server"), shot("ranking/leaderboard")
+    reward, done = shot("ranking/respect_reward"), shot("ranking/respected")
+    state = {"respects": 0, "menu": None, "taps": 0}
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]  # what the game shows now (taps in a loop may come without screenshots)
+        if (x, y) == (810, 1850):
+            d.show(right)  # Drakenberg opens scrolled to the right (Golemore Mine guide)
+        elif (cur is left or cur is right) and abs(x - 338) < 500 and abs(y - 630) < 25:
+            d.show(cross)
+        elif cur is cross and (x, y) == (290, 975) or cur is server and (x, y) == (537, 600):
+            state["respects"] = 4 if already_claimed else 0
+            d.show(done if already_claimed else board)
+        elif (x, y) == (873, 1685) and cur is board:
+            state["taps"] += 1
+            if drop_every and state["taps"] % drop_every == 0:
+                return  # the game missed this one
+            state["respects"] += 1
+            d.show(reward)
+        elif (x, y) == (873, 1685) and cur is reward:
+            d.show(done if state["respects"] == 4 else board)
+        elif (x, y) == (75, 1850) and cur is done:
+            d.show(cross if state["menu"] is None else server)
+            state["menu"] = state["menu"] or "cross"
+        elif (x, y) == (987, 1850) and cur is cross:
+            state["menu"] = "server"
+            d.show(server)
+        elif (x, y) == (75, 1850) and cur is server:
+            d.show(left)
+
+    d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(left))
+    return d, left
+
+
+def test_ranking_respects_cross_server_then_server(make_session):
+    d, left = ranking_game()
+    load_actions()["ranking"].run(make_session(d))
+    assert d.taps[0] == (810, 1850), "starts by switching to Drakenberg"
+    assert d.taps.count((873, 1685)) == 16, "4 Respects + 4 continues, twice"
+    assert (290, 650) not in d.taps, "never the Cross Server portrait"
+    assert d.screens[0] is left, "ends in Drakenberg, not Home"
+
+
+def test_ranking_already_claimed_taps_nothing(make_session):
+    d, _ = ranking_game(already_claimed=True)
+    load_actions()["ranking"].run(make_session(d))
+    assert (873, 1685) not in d.taps
+
+
+def test_ranking_survives_a_missed_tap(make_session):
+    d, left = ranking_game(drop_every=3)
+    load_actions()["ranking"].run(make_session(d))
+    assert d.taps.count((873, 1685)) > 16
+    assert d.screens[0] is left
+
+
+# -- Trading Post on the real screens (screenshots/trading_post/) ---------------------
+
+
+def trading_post_game(used_up: bool = False):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, right, left = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/left")
+    main, claimed, ticked = shot("trading_post/main"), shot("trading_post/claimed"), shot("trading_post/quick_on")
+    dialog, results = shot("trading_post/quick_negotiate"), shot("trading_post/battle_results")
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if (x, y) == (810, 1850):
+            d.show(right)
+        elif cur is left and abs(x - 192) < 110 and abs(y - 1209) < 25:
+            d.show(main)
+        elif cur is main and (x, y) == (637, 285):
+            d.show(claimed)
+        elif cur is claimed and abs(x - 700) < 30 and abs(y - 1612) < 30:
+            d.show(ticked)
+        elif cur is ticked and (x, y) == (850, 1420):
+            d.show(dialog)
+        elif cur is dialog and abs(x - 540) < 80 and abs(y - 1642) < 40:
+            d.show(dialog if used_up else results)  # used up: just a floating text
+        elif cur is results and abs(x - 975) < 30 and abs(y - 202) < 30:
+            d.show(ticked)
+        elif cur is dialog and abs(x - 975) < 30 and abs(y - 258) < 30:
+            d.show(ticked)
+        elif cur is ticked and (x, y) == (75, 1850):
+            d.show(left)
+
+    return Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(left)), left
+
+
+@pytest.mark.parametrize("used_up", [False, True])
+def test_trading_post_claims_ticks_and_negotiates(make_session, used_up):
+    d, left = trading_post_game(used_up)
+    load_actions()["trading_post"].run(make_session(d))
+    assert d.taps.count((850, 1420)) == 1, "negotiates once"
+    assert d.screens[0] is left, "ends in Drakenberg"
+
+
+def test_tab_backs_out_of_a_sub_menu(make_session):
+    """Started inside the Trading Post (no bottom menu): tap the back arrow, then it's Drakenberg."""
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    inside, left = shot("trading_post/quick_on"), shot("drakenberg/left")
+    d = FakeDevice(inside, on_tap=lambda d, x, y: d.show(left) if x < 150 and y > 1800 else None)
+    nav.go_to(make_session(d), "drakenberg")
+    assert len(d.taps) == 1 and d.taps[0][0] < 150 and d.taps[0][1] > 1800
+
+
+# -- Hall of Fame on the real screens (screenshots/hall_of_fame/) ---------------------
+
+
+@pytest.mark.parametrize(("fairy", "celebrated"), [(True, False), (False, False), (False, True)])
+def test_hall_of_fame(make_session, fairy, celebrated):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, right, left = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/left")
+    hf = {n: shot(f"hall_of_fame/{n}") for n in (
+        "main_fairy", "main", "celebrated", "rising_prominent", "fairy_speech", "fairy_reward",
+        "celebrate_speech", "celebrate_reward", "blessing")}
+    after_fairy = hf["celebrated"] if celebrated else hf["main"]
+    first = hf["main_fairy"] if fairy else after_fairy
+    nxt = {  # tap anywhere on these -> next screen
+        id(hf["fairy_speech"]): hf["fairy_reward"], id(hf["fairy_reward"]): after_fairy,
+        id(hf["celebrate_speech"]): hf["celebrate_reward"], id(hf["celebrate_reward"]): hf["blessing"],
+        id(hf["blessing"]): hf["celebrated"],
+    }
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if (x, y) == (810, 1850):
+            d.show(right)
+        elif (cur is left or cur is right) and abs(x - 620) < 600 and abs(y - 1073) < 25:
+            d.show(first)
+        elif cur is hf["main_fairy"] and (x, y) == (100, 470):
+            d.show(hf["rising_prominent"])
+        elif cur is hf["rising_prominent"] and abs(x - 540) < 120 and abs(y - 1610) < 25:
+            d.show(hf["fairy_speech"])
+        elif cur is hf["main"] and abs(x - 540) < 90 and abs(y - 1580) < 60:
+            d.show(hf["celebrate_speech"])
+        elif id(cur) in nxt:
+            d.show(nxt[id(cur)])
+        elif (x, y) == (75, 1850) and cur is hf["celebrated"]:
+            d.show(left)
+
+    d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(left))
+    load_actions()["hall_of_fame"].run(make_session(d))
+    assert ((100, 470) in d.taps) == fairy
+    assert d.screens[0] is left, "ends in Drakenberg"
+    if celebrated:
+        assert (540, 1230) not in d.taps, "nothing to tap through"
+
+
+# -- Roaming on the real screens (screenshots/roaming/) -------------------------------
+
+
+@pytest.mark.parametrize(("start", "goes", "encounter"), [
+    ("main", True, False), ("quick_off", True, False), ("main", True, True), ("main", True, 2), ("main", True, "contract"),
+    ("letter", False, False), ("no_stamina", False, False)])
+def test_roaming(make_session, start, goes, encounter):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, right, left = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/left")
+    r = {n: shot(f"roaming/{n}") for n in (
+        "main", "quick_off", "results", "no_stamina", "no_stamina_on", "encounter", "encounter_reward", "theater",
+        "letter", "letter_story", "letter_narration", "letter_cutscene", "new_family", "invitation")}
+    ticked = {id(r["quick_off"]): r["main"], id(r["no_stamina"]): r["no_stamina_on"]}
+    seen: list[int] = []  # encounters finished
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if (x, y) == (810, 1850):
+            d.show(right)
+        elif (cur is left or cur is right) and abs(y - 1452) < 25 and abs(x - 550) < 500:
+            d.show(r[start])
+        elif id(cur) in ticked and abs(x - 329) < 30 and abs(y - 1700) < 30:
+            d.show(ticked[id(cur)])
+        elif cur is r["main"] and abs(x - 880) < 60 and abs(y - 1560) < 80:
+            d.show(r["results"])
+        elif cur is r["results"] and abs(x - 540) < 70 and abs(y - 1717) < 30:
+            d.show({True: r["encounter"], 2: r["encounter"], "contract": r["letter"]}.get(encounter, r["no_stamina_on"]))
+        elif cur is r["letter"] and (x, y) == (715, 705):
+            d.show(r["letter_story"])
+        elif cur is r["letter_story"] and abs(x - 960) < 80 and abs(y - 127) < 30:
+            d.show(r["letter_narration"])
+        elif cur is r["letter_narration"] and (x, y) == (540, 1500):
+            d.show(r["letter_cutscene"])
+        elif cur is r["letter_cutscene"] and (x, y) == (540, 1500):
+            d.show(r["new_family"])
+        elif cur is r["new_family"] and abs(x - 540) < 150 and abs(y - 1845) < 40:
+            d.show(r["invitation"])
+        elif cur is r["invitation"] and (x, y) == (540, 1500):
+            d.show(r["no_stamina_on"])
+        elif cur is r["encounter"] and abs(x - 960) < 80 and abs(y - 127) < 30:
+            d.show(r["encounter_reward"])
+        elif cur is r["encounter_reward"] and abs(x - 540) < 150 and abs(y - 1388) < 40:
+            seen.append(1)
+            d.show(r["encounter"] if encounter == 2 and len(seen) == 1 else r["theater"])
+        elif (x, y) == (75, 1850) and (cur is r["no_stamina_on"] or cur is r["theater"]):
+            d.show(left)
+
+    d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(left))
+    load_actions()["roaming"].run(make_session(d))
+    assert any(abs(x - 880) < 60 and abs(y - 1560) < 80 for x, y in d.taps) == goes
+    if encounter == 2:
+        assert len(seen) == 2, "both encounters"
+    assert not any(abs(x - 848) < 90 and abs(y - 1085) < 40 for x, y in d.taps), "never the invitation's Go"
+    assert d.screens[0] is left, "ends in Drakenberg"
+
+
+# -- Banquet on the real screens (screenshots/banquet/) -------------------------------
+
+
+@pytest.mark.parametrize("quick_seat", [True, False])
+def test_banquet_attends_the_top_left_one(make_session, quick_seat):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, right, left = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/left")
+    b = {n: shot(f"banquet/{n}") for n in (
+        "main", "list", "party", "party_quick_off", "choose_gift", "attended", "party_seated")}
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if (x, y) == (810, 1850):
+            d.show(right)
+        elif (cur is left or cur is right) and abs(y - 903) < 25:
+            d.show(b["main"])
+        elif cur is b["main"] and abs(x - 540) < 80 and abs(y - 1660) < 30:
+            d.show(b["list"])
+        elif cur is b["list"] and abs(x - 310) < 90 and abs(y - 958) < 30:
+            d.show(b["party"] if quick_seat else b["party_quick_off"])
+        elif cur is b["party_quick_off"] and abs(x - 462) < 25 and abs(y - 1530) < 25:
+            d.show(b["choose_gift"])
+        elif cur is b["choose_gift"] and (x, y) == (810, 696):
+            d.show(b["party"])
+        elif cur is b["party"] and abs(x - 540) < 110 and abs(y - 1622) < 30:
+            d.show(b["attended"])
+        elif cur is b["attended"] and abs(x - 540) < 150 and abs(y - 1230) < 40:
+            d.show(b["party_seated"])
+        elif (x, y) == (75, 1850) or (x < 150 and y > 1800):
+            d.show(b["main"] if cur is b["party_seated"] else left if cur is b["main"] else cur)
+
+    d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(left))
+    load_actions()["banquet"].run(make_session(d))
+    assert d.screens[0] is left, "ends in Drakenberg"
+    assert ((810, 696) in d.taps) == (not quick_seat), "Gift Money only when Quick Seat was off"
+    assert not any(abs(x - 810) < 80 and 760 < y < 1350 for x, y in d.taps), "never a lower gift row"
+
+
+# -- Guild on the real screens (screenshots/guild/) -----------------------------------
+
+
+@pytest.mark.parametrize(("notice", "already"), [(True, False), (False, False), (False, True)])
+def test_guild_donates_basic_four_times(make_session, notice, already):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, mid, right = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/right")
+    g = {n: shot(f"guild/{n}") for n in ("notice", "main", "donation", "donated", "donation_done")}
+    donations: list[int] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if (x, y) == (810, 1850):
+            d.show(mid)
+        elif cur is right and abs(x - 308) < 80 and abs(y - 1215) < 25:
+            d.show(g["notice"] if notice else g["main"])
+        elif cur is g["notice"] and abs(x - 540) < 80 and abs(y - 1813) < 30:
+            d.show(g["main"])
+        elif cur is g["main"] and abs(x - 978) < 80 and abs(y - 1658) < 60:
+            d.show(g["donation_done"] if already else g["donation"])
+        elif cur is g["donation"] and abs(x - 894) < 110 and abs(y - 822) < 40:
+            donations.append(1)
+            d.show(g["donated"])
+        elif cur is g["donated"] and abs(x - 540) < 150 and abs(y - 1167) < 40:
+            d.show(g["donation_done"] if len(donations) == 4 else g["donation"])
+        elif x < 150 and y > 1800:
+            d.show(g["main"] if cur is g["donation_done"] else right if cur is g["main"] else cur)
+
+    d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(right))
+    load_actions()["guild"].run(make_session(d))
+    assert len(donations) == (0 if already else 4)
+    assert d.screens[0] is right, "ends in Drakenberg"
+    assert not any(abs(x - 894) < 120 and 1000 < y < 1600 for x, y in d.taps), "never a gem donation"
