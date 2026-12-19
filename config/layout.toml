@@ -31,3 +31,11 @@ storage = [990, 1850]
 # Guild Donation: only the Basic row (gold). The rows below cost gems.
 "guild/basic_donate" = [740, 700, 320, 200]
 "guild/donated" = [740, 700, 320, 200]
+# Golemore Mine > Guild Assistance: "No remaining chances" on fellow slot 1-5 (rows of 3).
+"golemore_mine/used_1" = [104, 690, 280, 140]
+"golemore_mine/used_2" = [400, 690, 280, 140]
+"golemore_mine/used_3" = [690, 690, 280, 140]
+"golemore_mine/used_4" = [104, 1090, 280, 140]
+"golemore_mine/used_5" = [400, 1090, 280, 140]
+# Assist Chances 0/5 (bottom of the Select Fellows dialog).
+"golemore_mine/assist_none" = [560, 1580, 220, 90]

@@ -29,6 +29,7 @@ wait/tap/home = how long to wait before giving up, in seconds):
   while ID: STEP                  do STEP as long as ID is visible
   until ID: STEP                  do STEP until ID is visible (checked before every round)
   if ID: STEP                     do STEP once if ID is visible, otherwise skip it
+  unless ID: STEP                 do STEP once if ID is NOT visible, otherwise skip it
 """
 
 from collections.abc import Callable
@@ -275,6 +276,19 @@ def if_visible(args: list[str], body: Step) -> Step:
     return step
 
 
+def unless_visible(args: list[str], body: Step) -> Step:
+    (template_id,) = template_ids(args)
+
+    def step(s: Session) -> None:
+        s.require(template_id)
+        if s.find(template_id):
+            s.log(f"  ({template_id} visible, skipped)")
+        else:
+            body(s)
+
+    return step
+
+
 def until_visible(args: list[str], body: Step) -> Step:
     (template_id,) = template_ids(args)
 
@@ -305,4 +319,5 @@ LOOPS: dict[str, Callable[[list[str], Step], Step]] = {
     "while": while_visible,
     "until": until_visible,
     "if": if_visible,
+    "unless": unless_visible,
 }

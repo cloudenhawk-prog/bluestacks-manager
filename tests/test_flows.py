@@ -543,3 +543,54 @@ def test_guild_donates_basic_four_times(make_session, notice, already):
     assert len(donations) == (0 if already else 4)
     assert d.screens[0] is right, "ends in Drakenberg"
     assert not any(abs(x - 894) < 120 and 1000 < y < 1600 for x, y in d.taps), "never a gem donation"
+
+
+# -- Golemore Mine on the real screens (screenshots/golemore_mine/) -------------------
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_golemore_mine_auto_then_five_assists(make_session, fresh):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, mid, right = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/right")
+    g = {n: shot(f"golemore_mine/{n}") for n in (
+        "main", "battle", "done", "select_fellows", "fellow_selected", "assist_ready", "assist_cleared",
+        "assist_used_up")}
+    attacks: list[int] = []
+    picked: list[tuple[int, int]] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if (x, y) == (810, 1850):
+            d.show(mid)
+        elif cur is right and abs(x - 895) < 130 and abs(y - 966) < 25:
+            d.show(g["main"])
+        elif cur is g["main"] and abs(x - 536) < 90 and abs(y - 1595) < 30:
+            d.show(g["battle"] if fresh else g["done"])
+        elif cur is g["battle"] and abs(x - 856) < 30 and abs(y - 1304) < 30:
+            d.show(g["done"])  # Auto fights everything
+        elif cur is g["done"] and abs(x - 84) < 70 and abs(y - 1600) < 40:
+            d.show(g["select_fellows"] if fresh and len(attacks) < 5 else g["assist_used_up"])
+        elif cur is g["select_fellows"] and y in (800, 1200):
+            picked.append((x, y))
+            d.show(g["fellow_selected"])
+        elif cur is g["fellow_selected"] and abs(x - 540) < 120 and abs(y - 1536) < 40:
+            d.show(g["assist_ready"])
+        elif cur is g["assist_ready"] and (x, y) == (540, 1030):
+            attacks.append(1)
+            d.show(g["assist_cleared"])
+        elif cur is g["assist_cleared"] and (x, y) == (540, 1450):
+            d.show(g["done"])
+        elif (cur is g["assist_used_up"] or cur is g["select_fellows"]) and abs(x - 975) < 40 and abs(y - 268) < 40:
+            d.show(g["done"])
+        elif x < 150 and y > 1800:
+            d.show(g["main"] if cur is g["done"] else right if cur is g["main"] else cur)
+
+    d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(right))
+    load_actions()["golemore_mine"].run(make_session(d))
+    assert d.screens[0] is right, "ends in Drakenberg"
+    assert ((856, 1304) in d.taps) == fresh, "Auto only with attempts left"
+    if fresh:
+        assert picked == [(540, 1200), (244, 1200), (830, 800), (540, 800), (244, 800)], "5th to 1st"
+        assert len(attacks) == 5
+    else:
+        assert not picked and not attacks

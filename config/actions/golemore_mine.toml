@@ -1,0 +1,73 @@
+# Drakenberg > Golemore Mine (right side of the city): use all attack attempts, then the 5 daily
+# Guild Assistance attacks. Shops, chest and Golemore Extraction are left alone. Starts and ends on
+# Drakenberg.
+# - The label can have a yellow marker above it (new accounts); the label itself is still tapped.
+# - Mine Clearance > Extract (bottom center) opens the fight view.
+# - Quick Clear only works once 15 monsters are cleared, so the flow ticks Auto instead: it
+#   fights every attempt one by one and unticks itself when done. Out of attempts the fighter is
+#   a black shadow with "No Fellows available for battle": that's the end signal. Auto is only
+#   ticked while there are attempts left.
+# - Guild Assistance (bottom left) > Select Fellows (Guild Assistance tab): Assist Chances x/5.
+#   Each round picks a fellow slot (5th, 4th, 3rd, 2nd, 1st: the list is ordered by power;
+#   row 1 left/middle/right = 1/2/3, row 2 left/middle = 4/5), OK, Attack, then "Clearance
+#   Completed". Its "Tap to continue" only reacts to taps in the black space below the dialog,
+#   and not right away, hence the repeated tap at (540, 1450) while it shows.
+# - A used fellow may vanish from the list or stay greyed with "No remaining chances": greyed
+#   slots are skipped. At 0/5 nothing is picked. If nothing is picked the dialog is closed.
+# - Not in a guild: unknown, untested.
+# Reference shots: screenshots/golemore_mine/.
+label = "Golemore Mine"
+steps = [
+  "tab drakenberg",
+  "sleep 3",                                 # on entry Drakenberg may auto-scroll right (new accounts)
+  "until golemore_mine/label: swipe left",   # drag right until the label shows
+  "tap golemore_mine/label",
+  "wait golemore_mine/title",
+  "tap golemore_mine/extract",
+  "wait golemore_mine/assist",
+  # attempts: Auto fights them all
+  "unless golemore_mine/no_fellows: tap golemore_mine/auto_off",
+  "wait golemore_mine/no_fellows 900",
+  # Guild Assistance: up to 5 attacks
+  # fellow 5
+  "tap golemore_mine/assist",
+  "wait golemore_mine/select_title",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_5: tap 540 1200",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_5: tap 540 1536",
+  "tap? go_home/close",                      # nothing picked: close Select Fellows
+  "unless golemore_mine/no_fellows: tap 540 1030",
+  "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
+  # fellow 4
+  "tap golemore_mine/assist",
+  "wait golemore_mine/select_title",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_4: tap 244 1200",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_4: tap 540 1536",
+  "tap? go_home/close",                      # nothing picked: close Select Fellows
+  "unless golemore_mine/no_fellows: tap 540 1030",
+  "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
+  # fellow 3
+  "tap golemore_mine/assist",
+  "wait golemore_mine/select_title",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_3: tap 830 800",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_3: tap 540 1536",
+  "tap? go_home/close",                      # nothing picked: close Select Fellows
+  "unless golemore_mine/no_fellows: tap 540 1030",
+  "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
+  # fellow 2
+  "tap golemore_mine/assist",
+  "wait golemore_mine/select_title",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_2: tap 540 800",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_2: tap 540 1536",
+  "tap? go_home/close",                      # nothing picked: close Select Fellows
+  "unless golemore_mine/no_fellows: tap 540 1030",
+  "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
+  # fellow 1
+  "tap golemore_mine/assist",
+  "wait golemore_mine/select_title",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_1: tap 244 800",
+  "unless golemore_mine/assist_none: unless golemore_mine/used_1: tap 540 1536",
+  "tap? go_home/close",                      # nothing picked: close Select Fellows
+  "unless golemore_mine/no_fellows: tap 540 1030",
+  "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
+  "tab drakenberg",                          # back out: fight view, Mine Clearance, Drakenberg
+]
