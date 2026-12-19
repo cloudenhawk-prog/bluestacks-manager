@@ -1,0 +1,81 @@
+# Village > School: name new pupils, educate with the free EP, graduate who is ready.
+# Starts and ends on the Village tab.
+# - Getting there: the School isn't in Mini Games and not in the leftmost/rightmost Village view;
+#   from the leftmost view, single 400 px drags left until its label shows (2 on Fire), then the
+#   building under the label. Union Hall and Field Trip sit right next to it.
+# - Slots (bottom row, 5): empty (desk, shows a green Go that leads elsewhere: never pressed),
+#   locked (padlock) or a pupil card, which can hold 1 or 2 pupils.
+# - Pass 1, names: each pupil; green Name with Quick Name ticked names every unnamed pupil at once.
+# - Pass 2, educate: Educate with Auto Educate ticked runs through the EP. When EP is out (or is
+#   0 to begin with) a Restore EP popup offers Focus Candy: always closed with X, never spent.
+# - Pass 3, graduate: a pupil at 155/155 shows Graduate instead of Educate. One Graduation card
+#   per pupil (2 for a double slot), each closed with the green OK. Some cards add an orange
+#   Unite (never pressed) or a trait like Workaholic (taller card); OK stays in the same place.
+# - Quick Graduate needs player level 25, so it stays unticked and isn't used.
+#   TODO: on a level 25+ account, test ticking Quick Graduate (graduates all at once).
+# Reference shots: screenshots/school/.
+label = "School"
+steps = [
+  "tab village",
+  "sleep 2",
+  "until farmstead/label: swipe right",
+  "until school/label: drag left 400",
+  "sleep 1",
+  "tap school/label",
+  "wait school/title",
+  "sleep 2",
+  # pass 1: names
+  "unless school/empty_1: unless school/locked_1: tap 147 1610", "sleep 2",
+  "if school/name: tap school/name", "sleep 2",
+  "unless school/empty_2: unless school/locked_2: tap 343 1610", "sleep 2",
+  "if school/name: tap school/name", "sleep 2",
+  "unless school/empty_3: unless school/locked_3: tap 540 1610", "sleep 2",
+  "if school/name: tap school/name", "sleep 2",
+  "unless school/empty_4: unless school/locked_4: tap 737 1610", "sleep 2",
+  "if school/name: tap school/name", "sleep 2",
+  "unless school/empty_5: unless school/locked_5: tap 933 1610", "sleep 2",
+  "if school/name: tap school/name", "sleep 2",
+  # pass 2: educate (EP shared by all pupils; one run spends it)
+  "unless school/empty_1: unless school/locked_1: tap 147 1610", "sleep 2",
+  "unless school/empty_1: unless school/locked_1: if school/educate: unless school/auto_educate_on: tap 795 1361",
+  "unless school/empty_1: unless school/locked_1: if school/educate: tap school/educate", "sleep 3",
+  "if school/stop: until school/educate school/graduate school/restore_ep_title: sleep 3",
+  "if school/restore_ep_title: tap go_home/close", "sleep 2",
+  "unless school/empty_2: unless school/locked_2: tap 343 1610", "sleep 2",
+  "unless school/empty_2: unless school/locked_2: if school/educate: unless school/auto_educate_on: tap 795 1361",
+  "unless school/empty_2: unless school/locked_2: if school/educate: tap school/educate", "sleep 3",
+  "if school/stop: until school/educate school/graduate school/restore_ep_title: sleep 3",
+  "if school/restore_ep_title: tap go_home/close", "sleep 2",
+  "unless school/empty_3: unless school/locked_3: tap 540 1610", "sleep 2",
+  "unless school/empty_3: unless school/locked_3: if school/educate: unless school/auto_educate_on: tap 795 1361",
+  "unless school/empty_3: unless school/locked_3: if school/educate: tap school/educate", "sleep 3",
+  "if school/stop: until school/educate school/graduate school/restore_ep_title: sleep 3",
+  "if school/restore_ep_title: tap go_home/close", "sleep 2",
+  "unless school/empty_4: unless school/locked_4: tap 737 1610", "sleep 2",
+  "unless school/empty_4: unless school/locked_4: if school/educate: unless school/auto_educate_on: tap 795 1361",
+  "unless school/empty_4: unless school/locked_4: if school/educate: tap school/educate", "sleep 3",
+  "if school/stop: until school/educate school/graduate school/restore_ep_title: sleep 3",
+  "if school/restore_ep_title: tap go_home/close", "sleep 2",
+  "unless school/empty_5: unless school/locked_5: tap 933 1610", "sleep 2",
+  "unless school/empty_5: unless school/locked_5: if school/educate: unless school/auto_educate_on: tap 795 1361",
+  "unless school/empty_5: unless school/locked_5: if school/educate: tap school/educate", "sleep 3",
+  "if school/stop: until school/educate school/graduate school/restore_ep_title: sleep 3",
+  "if school/restore_ep_title: tap go_home/close", "sleep 2",
+  # pass 3: graduate
+  "unless school/empty_1: unless school/locked_1: tap 147 1610", "sleep 2",
+  "if school/graduate: tap school/graduate", "sleep 3",
+  "until school/title: tap? school/ok 5", "sleep 2",
+  "unless school/empty_2: unless school/locked_2: tap 343 1610", "sleep 2",
+  "if school/graduate: tap school/graduate", "sleep 3",
+  "until school/title: tap? school/ok 5", "sleep 2",
+  "unless school/empty_3: unless school/locked_3: tap 540 1610", "sleep 2",
+  "if school/graduate: tap school/graduate", "sleep 3",
+  "until school/title: tap? school/ok 5", "sleep 2",
+  "unless school/empty_4: unless school/locked_4: tap 737 1610", "sleep 2",
+  "if school/graduate: tap school/graduate", "sleep 3",
+  "until school/title: tap? school/ok 5", "sleep 2",
+  "unless school/empty_5: unless school/locked_5: tap 933 1610", "sleep 2",
+  "if school/graduate: tap school/graduate", "sleep 3",
+  "until school/title: tap? school/ok 5", "sleep 2",
+  "tab village",
+]

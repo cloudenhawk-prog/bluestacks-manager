@@ -926,3 +926,83 @@ def test_familiar_dispatch_tower_explore_quest(make_session, fresh):
     load_actions()["familiar"].run(make_session(d))
     assert done == (["dispatch", "claim", "explore", "quest"] if fresh else [])
     assert d.screens[0] is left
+
+
+# -- Village > School (screenshots/school/) --------------------------------------------
+
+
+def test_school_names_educates_and_graduates(make_session):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left, v2 = shot("village/left"), shot("school/village_2")
+    s = {n: shot(f"school/{n}") for n in (
+        "empty_slot", "name", "educate", "educate_3", "educating", "restore_ep", "no_ep", "no_ep_2",
+        "graduate", "graduation", "graduation_unite", "after_graduate")}
+    st = {"named": False, "ep": True, "polls": 0}
+    done: list[str] = []
+    slot_x = {343: 2, 540: 3}
+
+    def on_swipe(d):
+        x1, _, x2, _ = d.swipes[-1][:4]
+        if d.screens[0] is left and x2 < x1:
+            d.show(v2)
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=70, h=35: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        empty = (s["empty_slot"], s["after_graduate"])
+        assert not (any(cur is e for e in empty) and near(540, 1270)), "never Go on an empty slot"
+        assert not (cur is s["restore_ep"] and abs(y - 1410) < 60), "never spend Focus Candy"
+        assert not (cur is s["graduation_unite"] and near(722, 1690)), "never Unite"
+        if cur is v2 and near(887, 1180, 80, 60):
+            d.show(s["empty_slot"])
+        elif y == 1610 and x in slot_x:
+            k = slot_x[x]
+            if not st["named"]:
+                d.show(s["name"])
+            elif "educate" not in done:
+                d.show(s["educate"] if k == 2 else s["educate_3"])
+            elif "graduate" in done:
+                d.show(s["after_graduate"])
+            else:
+                d.show(s["no_ep_2"] if k == 2 else s["graduate"] if "restore" in done else s["no_ep"])
+        elif cur is s["name"] and near(540, 1270):
+            st["named"] = True
+            done.append("name")
+            d.show(s["educate"])
+        elif any(cur is e for e in (s["educate"], s["educate_3"], s["no_ep"], s["no_ep_2"])) and near(540, 1302, 90, 60):
+            done.append("educate" if st["ep"] else "educate_no_ep")
+            d.show(s["educating"] if st["ep"] else s["restore_ep"])
+            st["ep"] = False
+        elif cur is s["restore_ep"] and near(975, 419, 40, 40):
+            done.append("restore")
+            d.show(s["no_ep_2"])
+        elif cur is s["graduate"] and near(542, 1306, 90, 60):
+            done.append("graduate")
+            d.show(s["graduation"])
+        elif cur is s["graduation"] and near(540, 1690):
+            done.append("ok")
+            d.show(s["graduation_unite"])
+        elif cur is s["graduation_unite"] and near(340, 1690):
+            done.append("ok")
+            d.show(s["after_graduate"])
+        elif x < 150 and y > 1800:
+            d.show(left)
+        elif y > 1780:
+            d.show(left)
+
+    d = Game(shot("home"), on_tap=on_tap, on_swipe=on_swipe)
+    real_capture = d.screenshot
+
+    def screenshot():  # educating ends with the Restore EP popup after a few looks
+        if d.screens[0] is s["educating"]:
+            st["polls"] += 1
+            if st["polls"] > 3:
+                d.show(s["restore_ep"])
+        return real_capture()
+
+    d.screenshot = screenshot
+    load_actions()["school"].run(make_session(d))
+    assert done[:2] == ["name", "educate"]
+    assert done.count("graduate") == 1 and done.count("ok") == 2
+    assert "restore" in done
+    assert d.screens[0] is left

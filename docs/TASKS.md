@@ -36,7 +36,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Magic Farm | Quick Harvest, handle farm incidents, Quick Plant, Deliver All on **Trade Orders only** (never standard orders) | ⬜ |
 | Inn | Mini Games > Inn: Auto Serve on, Serve. Special guest (blocks Serve): talk, all dishes, cut scene, SKIP, gift (never Activate), Serve again. "Use Item" (already serving) is only closed | 🧪 |
 | Apothecary | Details > Quick Idle only while "Free" (Claim only with "First daily attempt is free"), OK; Restock > OK | 🧪 |
-| School | name, educate, graduate as possible | ⬜ |
+| School | one drag from the leftmost Village view; Quick Name, Educate with Auto Educate on the free EP (Restore EP popup closed, never Focus Candy), Graduate ready pupils one by one with green OK (never Unite or Go). TODO: test Quick Graduate on a level 25+ account (`school`) | 🧪 |
 | Union Hall | start graduate searches for all available graduates | ⬜ |
 | Field Trip | trigger once (daily quest) | ⬜ |
 | Familiar | Mini Games > Familiar: Dispatch Confirm (back, never Cancel), Tower Earnings Claim, Explore Full-Auto Start (runs on its own), daily "Explore 5 times" quest when it shows the green check (`familiar`) | 🧪 |
