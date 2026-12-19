@@ -1006,3 +1006,44 @@ def test_school_names_educates_and_graduates(make_session):
     assert done.count("graduate") == 1 and done.count("ok") == 2
     assert "restore" in done
     assert d.screens[0] is left
+
+
+# -- Village > Union Hall (screenshots/union_hall/) -------------------------------------
+
+
+@pytest.mark.parametrize("available", [0, 2])
+def test_union_hall_starts_cross_server_searches(make_session, available):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left, v = shot("village/left"), shot("school/village_union")
+    u = {n: shot(f"union_hall/{n}") for n in ("list", "popup", "requirement", "all_searching")}
+    st = {"left": available}
+    posted: list[str] = []
+
+    def on_swipe(d):
+        x1, _, x2, _ = d.swipes[-1][:4]
+        if d.screens[0] is left and x2 < x1:
+            d.show(v)
+
+    def lst():
+        return u["list"] if st["left"] else u["all_searching"]
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        assert not (cur is u["popup"] and x > 700 and y < 1400), "never Union on another player's graduate"
+        if cur is v and abs(x - 785) < 80 and abs(y - 1390) < 60:
+            d.show(lst())
+        elif cur is u["list"] and abs(x - 842) < 80 and abs(y - 832) < 30:
+            d.show(u["popup"])
+        elif cur is u["popup"] and abs(x - 540) < 100 and abs(y - 1585) < 40:
+            d.show(u["requirement"])
+        elif cur is u["requirement"] and abs(x - 540) < 70 and abs(y - 1167) < 30:
+            posted.append("post")
+            st["left"] -= 1
+            d.show(lst())
+        elif y > 1780:
+            d.show(left)
+
+    d = Game(shot("home"), on_tap=on_tap, on_swipe=on_swipe)
+    load_actions()["union_hall"].run(make_session(d))
+    assert len(posted) == available
+    assert d.screens[0] is left

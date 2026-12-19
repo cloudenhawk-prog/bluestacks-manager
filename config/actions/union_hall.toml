@@ -1,0 +1,34 @@
+# Village > Union Hall: start a cross-server Union search for every graduate that has none.
+# Starts and ends on the Village tab.
+# - Getting there: like the School (one 400 px drag at a time from the leftmost Village view);
+#   Union Hall is the building right of / below it.
+# - Graduate tab list: green Union = available, red Cancel = already searching (left alone).
+#   The topmost green Union opens a popup listing OTHER players' graduates, each with its own
+#   green Union: never pressed (that would match directly). Set Minimum Earnings on, then
+#   Cross-Server Request, then Post on the Union Requirement dialog (default minimum kept).
+# - The list scrolls: 600 px drags down the list, up to 4, each followed by the same loop.
+# NOTE: when another player matches one of our graduates, the game shows a popup out of the
+#   blue, at any time. Not handled yet: run Union Hall as the very last flow of the daily
+#   routine. If it ever shows up during another flow, decide how to handle it everywhere.
+# Reference shots: screenshots/union_hall/.
+label = "Union Hall"
+steps = [
+  "tab village",
+  "sleep 2",
+  "until farmstead/label: swipe right",
+  "until union_hall/label: drag left 400",
+  "sleep 1",
+  "tap union_hall/label",
+  "wait union_hall/title",
+  "sleep 2",
+  "while union_hall/union: tap union_hall/union; wait union_hall/popup_title; sleep 1; unless union_hall/min_on: tap 360 1490; wait union_hall/min_on; tap union_hall/cross_server; wait union_hall/requirement_title; sleep 1; tap union_hall/post; wait union_hall/title; sleep 2",
+  "drag up 600", "sleep 1",
+  "while union_hall/union: tap union_hall/union; wait union_hall/popup_title; sleep 1; unless union_hall/min_on: tap 360 1490; wait union_hall/min_on; tap union_hall/cross_server; wait union_hall/requirement_title; sleep 1; tap union_hall/post; wait union_hall/title; sleep 2",
+  "drag up 600", "sleep 1",
+  "while union_hall/union: tap union_hall/union; wait union_hall/popup_title; sleep 1; unless union_hall/min_on: tap 360 1490; wait union_hall/min_on; tap union_hall/cross_server; wait union_hall/requirement_title; sleep 1; tap union_hall/post; wait union_hall/title; sleep 2",
+  "drag up 600", "sleep 1",
+  "while union_hall/union: tap union_hall/union; wait union_hall/popup_title; sleep 1; unless union_hall/min_on: tap 360 1490; wait union_hall/min_on; tap union_hall/cross_server; wait union_hall/requirement_title; sleep 1; tap union_hall/post; wait union_hall/title; sleep 2",
+  "drag up 600", "sleep 1",
+  "while union_hall/union: tap union_hall/union; wait union_hall/popup_title; sleep 1; unless union_hall/min_on: tap 360 1490; wait union_hall/min_on; tap union_hall/cross_server; wait union_hall/requirement_title; sleep 1; tap union_hall/post; wait union_hall/title; sleep 2",
+  "tab village",
+]

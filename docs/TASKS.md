@@ -37,7 +37,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Inn | Mini Games > Inn: Auto Serve on, Serve. Special guest (blocks Serve): talk, all dishes, cut scene, SKIP, gift (never Activate), Serve again. "Use Item" (already serving) is only closed | 🧪 |
 | Apothecary | Details > Quick Idle only while "Free" (Claim only with "First daily attempt is free"), OK; Restock > OK | 🧪 |
 | School | one drag from the leftmost Village view; Quick Name, Educate with Auto Educate on the free EP (Restore EP popup closed, never Focus Candy), Graduate ready pupils one by one with green OK (never Unite or Go). TODO: test Quick Graduate on a level 25+ account (`school`) | 🧪 |
-| Union Hall | start graduate searches for all available graduates | ⬜ |
+| Union Hall | next to the School; each green Union (topmost; list scrolled): Set Minimum Earnings on, Cross-Server Request, Post. Never Union on other players' graduates. NOTE: a match by another player pops up out of the blue and is not handled yet: run this last in the daily routine (`union_hall`) | 🧪 |
 | Field Trip | trigger once (daily quest) | ⬜ |
 | Familiar | Mini Games > Familiar: Dispatch Confirm (back, never Cancel), Tower Earnings Claim, Explore Full-Auto Start (runs on its own), daily "Explore 5 times" quest when it shows the green check (`familiar`) | 🧪 |
 | Treasure Hunt | Quick Auto Sweep as often as possible (usually 1–2), use all bombs first, claim daily reward | ⬜ |
