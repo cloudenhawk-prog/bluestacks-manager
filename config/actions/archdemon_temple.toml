@@ -2,7 +2,8 @@
 # open today, once each. Starts and ends on Drakenberg.
 # - 5 portraits, fixed places, top to bottom. Which are open depends on the weekday (Mon-Fri one
 #   each, top to bottom; Sat the 2 top ones; Sun the 3 bottom ones), but the flow reads the screen
-#   instead: a locked portrait is greyed with a "... starts after" label above it and is skipped.
+#   instead: a portrait is skipped when it's greyed with a "... starts after" label above it
+#   (not open yet) or a "This round ends" label under it (its round is over, e.g. Sat's on Sun).
 # - Open portrait > detail page > green Challenge (greyed when "Current round challenges" is 0/1,
 #   then the page is just closed again) > Select Fellow > Deploy (bottom right).
 # - Select Fellow opens filtered on the type the challenge favours ("... Type Fellow Recommended").
@@ -21,7 +22,7 @@ steps = [
   "tap archdemon_temple/label",
   "wait archdemon_temple/round",
   # portrait 1 (today: Lux, top)
-  "unless archdemon_temple/locked_1: tap 714 560",
+  "unless archdemon_temple/locked_1: unless archdemon_temple/ended_1: tap 714 560",
   "sleep 2",
   "wait archdemon_temple/detail archdemon_temple/round",
   "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
@@ -38,7 +39,7 @@ steps = [
   "if archdemon_temple/detail: tap 75 1850",
   "wait archdemon_temple/round",
   # portrait 2 (today: Super)
-  "unless archdemon_temple/locked_2: tap 244 660",
+  "unless archdemon_temple/locked_2: unless archdemon_temple/ended_2: tap 244 660",
   "sleep 2",
   "wait archdemon_temple/detail archdemon_temple/round",
   "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
@@ -55,7 +56,7 @@ steps = [
   "if archdemon_temple/detail: tap 75 1850",
   "wait archdemon_temple/round",
   # portrait 3 (today: Ira)
-  "unless archdemon_temple/locked_3: tap 830 1040",
+  "unless archdemon_temple/locked_3: unless archdemon_temple/ended_3: tap 830 1040",
   "sleep 2",
   "wait archdemon_temple/detail archdemon_temple/round",
   "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
@@ -72,7 +73,7 @@ steps = [
   "if archdemon_temple/detail: tap 75 1850",
   "wait archdemon_temple/round",
   # portrait 4 (today: Acedia)
-  "unless archdemon_temple/locked_4: tap 280 1190",
+  "unless archdemon_temple/locked_4: unless archdemon_temple/ended_4: tap 280 1190",
   "sleep 2",
   "wait archdemon_temple/detail archdemon_temple/round",
   "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left
@@ -89,7 +90,7 @@ steps = [
   "if archdemon_temple/detail: tap 75 1850",
   "wait archdemon_temple/round",
   # portrait 5 (today: Avar, bottom)
-  "unless archdemon_temple/locked_5: tap 720 1440",
+  "unless archdemon_temple/locked_5: unless archdemon_temple/ended_5: tap 720 1440",
   "sleep 2",
   "wait archdemon_temple/detail archdemon_temple/round",
   "if archdemon_temple/challenge: tap archdemon_temple/challenge",   # green = attempt left

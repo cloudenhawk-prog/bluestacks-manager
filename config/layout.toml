@@ -52,6 +52,12 @@ storage = [990, 1850]
 "archdemon_temple/locked_3" = [570, 830, 520, 120]
 "archdemon_temple/locked_4" = [20, 980, 520, 120]
 "archdemon_temple/locked_5" = [460, 1230, 520, 120]
+# "This round ends" under a greyed portrait (its round is over)
+"archdemon_temple/ended_1" = [474, 675, 480, 120]
+"archdemon_temple/ended_2" = [4, 775, 480, 120]
+"archdemon_temple/ended_3" = [590, 1155, 480, 120]
+"archdemon_temple/ended_4" = [40, 1305, 480, 120]
+"archdemon_temple/ended_5" = [480, 1555, 480, 120]
 # Archdemon Temple > Tasks: turn-in gift column.
 "archdemon_temple/gift" = [860, 280, 140, 1500]
 # Stage: question event answers (Negotiate, same button art, is lower at y 1631).
