@@ -1,0 +1,41 @@
+# Trading Post Shop: the ores for 75 (Bravery, Wisdom, Hope; the only 75 price), nothing else.
+# Starts and ends on Drakenberg: Trading Post > Shop (left, centre) > Switch Shop (bottom right).
+# Shots: screenshots/item_shop/. Images are shared in images/item_shop/.
+# - Every buy: tap the price, MAX (the limit, or what we can afford), Buy, tap the popup away. If
+#   Buy doesn't go through (can't afford: only a floating text) the Buy dialog is still there:
+#   its X closes it and the item counts as done. A bought item drops to the end as "Sold out";
+#   a price we can't afford may not match at all (drawn differently): then nothing is tapped.
+# - Shops keep their scroll position: the list is dragged to the top first where it matters.
+# - One action per shop, so a problem in one shop only skips that shop (Daily Check-In treats
+#   shops as best effort). Shops not listed (Golemore Mine, Guild, Wish, Pass, Familiar) are
+#   never bought from; the Fishing Shop pearl is fishing_pearl.
+label = "Trading Post Shop"
+steps = [
+  "tab drakenberg",
+  "sleep 3",
+  "until trading_post/label: swipe right",
+  "tap trading_post/label",
+  "wait trading_post/title",
+  "sleep 2",
+  "tap item_shop/shop_label",
+  "wait item_shop/switch 15",
+  "sleep 2",
+  "unless item_shop/tp_title: until item_shop/menu_title: tap item_shop/switch; sleep 1; until item_shop/entry_trading: drag down 400 540 800; tap item_shop/entry_trading",
+  "wait item_shop/tp_title 15",                # the Trading Post's own shop opens on it; else switched to it
+  "sleep 2",
+  "if item_shop/price_75: tap item_shop/price_75; sleep 2",
+  "if item_shop/buy_title: tap item_shop/max; sleep 1; tap item_shop/buy; sleep 3; tap? go_home/dismiss 4; sleep 1",
+  "if item_shop/buy_title: tap 975 592; sleep 1",
+  "if item_shop/price_75: tap item_shop/price_75; sleep 2",
+  "if item_shop/buy_title: tap item_shop/max; sleep 1; tap item_shop/buy; sleep 3; tap? go_home/dismiss 4; sleep 1",
+  "if item_shop/buy_title: tap 975 592; sleep 1",
+  "if item_shop/price_75: tap item_shop/price_75; sleep 2",
+  "if item_shop/buy_title: tap item_shop/max; sleep 1; tap item_shop/buy; sleep 3; tap? go_home/dismiss 4; sleep 1",
+  "if item_shop/buy_title: tap 975 592; sleep 1",
+  "if item_shop/price_75: tap item_shop/price_75; sleep 2",
+  "if item_shop/buy_title: tap item_shop/max; sleep 1; tap item_shop/buy; sleep 3; tap? go_home/dismiss 4; sleep 1",
+  "if item_shop/buy_title: tap 975 592; sleep 1",
+  "tap 975 297",
+  "sleep 2",
+  "tab drakenberg",
+]

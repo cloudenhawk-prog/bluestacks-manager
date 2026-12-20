@@ -1,7 +1,8 @@
 # Village > Union Hall: start a cross-server Union search for every graduate that has none.
 # Starts and ends on the Village tab.
 # - Getting there: like the School (one 400 px drag at a time from the leftmost Village view);
-#   Union Hall is the building right of / below it.
+#   Union Hall is the building right of / below it. Its label sits close to Field Trip's: a tap
+#   that opens another building (Field Trip, School, Mini Games) goes back and retries once.
 # - Graduate tab list: green Union = available, red Cancel = already searching (left alone).
 #   The topmost green Union opens a popup listing OTHER players' graduates, each with its own
 #   green Union: never pressed (that would match directly). Set Minimum Earnings on, then
@@ -19,7 +20,8 @@ steps = [
   "until union_hall/label: drag left 400",
   "sleep 3",  # the map glides on for a moment after a drag
   "tap union_hall/label",
-  "wait union_hall/title",
+  "wait union_hall/title field_trip/title school/title mini_games/title",
+  "unless union_hall/title: tab village; until farmstead/label: swipe right; until union_hall/label: drag left 400; sleep 3; tap union_hall/label; wait union_hall/title",
   "sleep 2",
   "while union_hall/union: tap union_hall/union; wait union_hall/popup_title; sleep 1; unless union_hall/min_on: tap 360 1490; wait union_hall/min_on; tap union_hall/cross_server; wait union_hall/requirement_title; sleep 1; tap union_hall/post; wait union_hall/title; sleep 2",
   "drag up 600", "sleep 1",

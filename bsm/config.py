@@ -35,6 +35,7 @@ class Settings:
     timeouts: dict[str, float]
     swipe: dict[str, float]
     layout: dict  # config/layout.toml as-is
+    human: dict = None  # [human]: random pauses / tap offsets; None or zeros = exact
 
 
 CONF_KEY = re.compile(r'^bst\.instance\.([A-Za-z0-9_]+)\.(display_name|adb_port)="(.*)"$')
@@ -110,4 +111,5 @@ def load_settings() -> Settings:
         timeouts=data["timeouts"],
         swipe=data["swipe"],
         layout=read_toml("layout.toml"),
+        human=data.get("human", {}),
     )

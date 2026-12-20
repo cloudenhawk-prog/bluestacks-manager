@@ -1,3 +1,4 @@
+import random
 import threading
 import time
 from collections import deque
@@ -130,7 +131,14 @@ class Session:
         self.wait_until(self.device.is_connected, "ADB connection", self.settings.timeouts["device"])
 
     def settle(self) -> None:
-        self.sleep(self.settings.settle)
+        self.pause(self.settings.settle)
+
+    def pause(self, seconds: float) -> None:
+        """A deliberate pause (settle, `sleep` steps), randomly a bit longer or shorter so the
+        rhythm doesn't look mechanical ([human] in settings.toml)."""
+        h = self.settings.human or {}
+        factor = random.uniform(h.get("pause_min", 1), h.get("pause_max", 1)) * h.get("speed", 1)
+        self.sleep(max(0.0, seconds * factor + random.uniform(0, h.get("pause_extra", 0))))
 
     # -- config ---------------------------------------------------------
 
@@ -242,7 +250,14 @@ class Session:
     # -- acting ---------------------------------------------------------
 
     def tap(self, x: int, y: int) -> None:
+        jitter = int((self.settings.human or {}).get("tap_jitter", 0))
+        if jitter:
+            x, y = x + random.randint(-jitter, jitter), y + random.randint(-jitter, jitter)
         self.device.tap(x, y)
+
+    def drag_ms(self, ms: int) -> int:
+        jitter = int((self.settings.human or {}).get("drag_jitter", 0))
+        return max(100, ms + random.randint(-jitter, jitter)) if jitter else ms
 
     def tap_on(self, template_id: str, timeout: float | None = None) -> vision.Match:
         m = self.wait_for(template_id, timeout=timeout)
@@ -260,7 +275,7 @@ class Session:
         x1, y1 = start or (width // 2, height // 2)
         x2 = min(max(x1 + dx * distance, 0), width - 1)
         y2 = min(max(y1 + dy * distance, 0), height - 1)
-        self.device.swipe(x1, y1, x2, y2, int(cfg["duration"]))
+        self.device.swipe(x1, y1, x2, y2, self.drag_ms(int(cfg["duration"])))
         self.settle()
 
     def swipe_to_end(self, direction: str, start: tuple[int, int] | None = None) -> None:
@@ -274,7 +289,7 @@ class Session:
         x2 = min(max(x1 + dx * int(cfg["distance"]), 0), width - 1)
         y2 = min(max(y1 + dy * int(cfg["distance"]), 0), height - 1)
         for _ in range(int(cfg["max"])):
-            self.device.swipe(x1, y1, x2, y2, int(cfg["duration"]))
+            self.device.swipe(x1, y1, x2, y2, self.drag_ms(int(cfg["duration"])))
             self.settle()
             after = self.capture()
             if not view_moved(before, after, cfg["still"]):

@@ -1,9 +1,11 @@
 """Daily Check-In: every daily flow in one run (config/daily.toml), as one instance's checklist.
 
-Start (launch, enter game, popups) always runs. Then each ticked flow, in order. A flow that
-fails or runs longer than [daily] flow_minutes is marked failed and never retried in that run:
-its report, the screen and the screenshots before it go to runs/<time>_<instance>/, the instance
-is rebooted (Start again) and the next flow runs. Every run keeps its whole log there too.
+Start (launch, enter game, popups) always runs. Then each ticked flow, in order, timed. A flow
+that fails or runs longer than [daily] flow_minutes is marked failed and never retried in that
+run: its report, the screen and the screenshots before it go to runs/<time>_<instance>/. Then
+it recovers, cheapest first: back out to a clean Home; restart the game inside BlueStacks;
+reboot the instance (twice). Then the next flow runs. If nothing recovers, the run stops.
+Every run keeps its whole log and a summary (times, failures, recoveries) there too.
 """
 
 import json
@@ -19,6 +21,7 @@ from .config import ROOT, read_toml
 from .session import Cancelled, Session, StepFailed
 
 RUNS = ROOT / "runs"
+REBOOT_PAUSE = 20  # seconds between closing BlueStacks and starting it again
 CHOICES_FILE = ROOT / ".bsm-daily.json"  # ticks per instance; gitignored
 
 # Flow states, as the panel shows them.
@@ -32,6 +35,7 @@ class Plan:
     groups: list[tuple[str, list[str]]]
     opt_in: dict[str, str] = field(default_factory=dict)  # flow -> why it's off until ticked
     warn: dict[str, str] = field(default_factory=dict)  # flow -> what it spends
+    best_effort: frozenset[str] = frozenset()  # shops: short time limit, only backed out to Home
 
     @property
     def flows(self) -> list[str]:
@@ -45,7 +49,7 @@ def load_plan() -> Plan:
     data = read_toml("daily.toml")
     groups = [(g["name"], list(g["flows"])) for g in data.get("group", [])]
     plan = Plan(data.get("label", "Daily Check-In"), list(data.get("start", [])), groups,
-                dict(data.get("opt_in", {})), dict(data.get("warn", {})))
+                dict(data.get("opt_in", {})), dict(data.get("warn", {})), frozenset(data.get("best_effort", [])))
     known = load_actions()
     unknown = [f for f in [*plan.start, *plan.flows] if f not in known]
     if unknown:
@@ -53,8 +57,11 @@ def load_plan() -> Plan:
     return plan
 
 
-def flow_minutes() -> float:
-    return float(read_toml("settings.toml").get("daily", {}).get("flow_minutes", 10))
+def flow_minutes(best_effort: bool = False) -> float:
+    daily = read_toml("settings.toml").get("daily", {})
+    if best_effort:
+        return float(daily.get("best_effort_minutes", 3))
+    return float(daily.get("flow_minutes", 10))
 
 
 # -- ticks per instance -------------------------------------------------------
@@ -114,7 +121,7 @@ def run_daily(s: Session, choices: dict[str, bool], progress: Progress | None = 
         tell(name, RUNNING)
         s.log(f"== {name if name == 'start' else actions[name].label}")
         began = time.monotonic()
-        s.deadline = began + flow_minutes() * 60
+        s.deadline = began + flow_minutes(name in plan.best_effort) * 60
         try:
             with s.within(f"daily check-in > {name}"):
                 for step in steps:
@@ -136,32 +143,66 @@ def run_daily(s: Session, choices: dict[str, bool], progress: Progress | None = 
             s.log(f"FAILED {name}: {r.error}")
         return r.status == DONE
 
-    def restart() -> bool:
-        """Reboot the instance and get back to Home. Tried twice."""
-        for attempt in (1, 2):
-            s.log(f"Rebooting {s.account.name} ({attempt}/2)...")
-            try:
-                if s.device.stop_instance():
-                    s.wait_until(lambda: not s.device.is_running_instance(), "BlueStacks closed", 60)
-                    s.sleep(5)
-                else:
-                    s.log("  BlueStacks window not found: restarting the game only")
-                    s.device.stop_app(s.settings.package)
-                    s.sleep(3)
-            except StepFailed as error:
-                s.log(f"  {error}")
-            if run_flow("start", plan.start):
+    recoveries: list[str] = []
+
+    def attempt(what: str, fn: Callable[[], None]) -> bool:
+        """One recovery step, with its own time limit. Never raises except on Stop."""
+        s.log(f"Recovering: {what}...")
+        began = time.monotonic()
+        s.deadline = began + flow_minutes() * 60
+        try:
+            with s.within(f"daily check-in > recover: {what}"):
+                fn()
+            recoveries.append(f"{what} ({time.monotonic() - began:.0f}s)")
+            s.log(f"Recovered: {what}")
+            return True
+        except Cancelled:
+            raise
+        except Exception as error:  # StepFailed or anything else: try the next, heavier step
+            s.log(f"  didn't work: {error}")
+            return False
+        finally:
+            s.deadline = None
+
+    def start_steps() -> None:
+        for step in plan.start:
+            actions[step].run(s)
+
+    def restart_game() -> None:
+        s.device.stop_app(s.settings.package)
+        s.sleep(3)
+        start_steps()
+
+    def reboot() -> None:
+        s.log(f"Rebooting {s.account.name}...")
+        if s.device.stop_instance():
+            s.wait_until(lambda: not s.device.is_running_instance(), "BlueStacks closed", 60)
+        else:
+            s.log("  BlueStacks window not found")
+        s.sleep(REBOOT_PAUSE)  # restarting right away made BlueStacks fail to launch ("hiccup")
+        start_steps()
+
+    def recover(after: str, home_first: bool = True) -> bool:
+        """Get back to a clean Home, cheapest first: close popups / back out to Home, restart
+        the game inside BlueStacks, reboot the instance (twice). False: give up the run."""
+        ladder = [("back to Home", lambda: actions["go_home"].run(s))] if home_first else []
+        ladder += [("restart the game", restart_game), ("reboot BlueStacks", reboot),
+                   ("reboot BlueStacks again", reboot)]
+        for what, fn in ladder:
+            if attempt(what, fn):
+                recoveries[-1] = f"after {after}: {recoveries[-1]}"
                 return True
         return False
 
     todo = [f for f in plan.flows if results[f].status == WAITING]
+    began = time.monotonic()
     try:
-        ok = run_flow("start", plan.start) or restart()
-        for i, flow in enumerate(todo):
+        ok = run_flow("start", plan.start) or recover("start", home_first=False)
+        for flow in todo:
             if not ok:
                 break
             if not run_flow(flow, [flow]):
-                ok = restart()
+                ok = recover(actions[flow].label)  # a shop (best effort) is backed out to Home: step 1
     except Cancelled:
         s.log("Stopped")
     finally:
@@ -169,7 +210,8 @@ def run_daily(s: Session, choices: dict[str, bool], progress: Progress | None = 
             if r.status in (WAITING, RUNNING):
                 r.status = NOT_RUN
                 tell(r.flow, NOT_RUN)
-        summary = write_summary(folder, plan, actions, list(results.values()), s.account.name)
+        summary = write_summary(folder, plan, actions, list(results.values()), s.account.name,
+                                time.monotonic() - began, recoveries)
         s.log(f"Daily Check-In finished. Run folder: {folder}")
         for line in summary:
             s.log(line)
@@ -182,15 +224,22 @@ def run_daily(s: Session, choices: dict[str, bool], progress: Progress | None = 
 MARK = {DONE: "OK  ", FAILED: "FAIL", SKIPPED: "off ", NOT_RUN: "--  "}
 
 
-def write_summary(folder: Path, plan: Plan, actions: dict, results: list[Result], account: str) -> list[str]:
+def minutes(seconds: float) -> str:
+    return f"{seconds // 60:.0f}m{seconds % 60:02.0f}s"
+
+
+def write_summary(folder: Path, plan: Plan, actions: dict, results: list[Result], account: str,
+                  total: float = 0.0, recoveries: list[str] | None = None) -> list[str]:
     def name(flow: str) -> str:
         return "Start" if flow == "start" else actions[flow].label
 
     counts = {k: sum(r.status == k for r in results) for k in (DONE, FAILED, SKIPPED, NOT_RUN)}
     lines = [f"{plan.label} on {account}: {counts[DONE]} done, {counts[FAILED]} failed, "
-             f"{counts[SKIPPED]} off, {counts[NOT_RUN]} not run"]
+             f"{counts[SKIPPED]} off, {counts[NOT_RUN]} not run, in {minutes(total)}"]
     for r in results:
-        took = f"{r.seconds / 60:.0f}m{r.seconds % 60:02.0f}s" if r.seconds else ""
+        took = minutes(r.seconds) if r.seconds else ""
         lines.append(f"  {MARK.get(r.status, r.status)}  {name(r.flow):28} {took:>7}  {r.error}".rstrip())
+    if recoveries:
+        lines += ["Recovered:", *(f"  {r}" for r in recoveries)]
     (folder / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return lines

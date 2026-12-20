@@ -2,7 +2,8 @@
 # chests. Starts and ends on the Home tab.
 # - The Daily tab (bottom right) is the default; tapped when the page title isn't "Daily Task"
 #   (the Achievement tab has its own green Claims: not touched).
-# - One green Claim turns in every finished task ("Completed N daily tasks"): Tap to continue.
+# - One green Claim turns in every finished task ("Completed N daily tasks"): Tap to continue,
+#   tapped again until the page title is back (a tap too early doesn't close it).
 #   Unfinished tasks have an orange Go: never pressed.
 # - Daily Activity chests at 10, 20, 30 points: locked = plain red; unlocked = glowing and
 #   wobbling; opened = lid up (stays so). Tapping one unlocked chest opens every unlocked one
@@ -21,11 +22,10 @@ steps = [
   "sleep 1",
   "if tasks/claim: tap tasks/claim",
   "sleep 3",
-  "tap? go_home/dismiss 5",
-  "wait tasks/title",
+  "until tasks/title: tap? go_home/dismiss 4",  # Tap to continue, again if it didn't react (too early)
   "sleep 2",
-  "unless tasks/chest_opened_1: tap 437 292; sleep 3; tap? go_home/dismiss 4 else 540 112; wait tasks/title; sleep 2",
-  "if tasks/chest_opened_1: unless tasks/chest_opened_2: tap 692 292; sleep 3; tap? go_home/dismiss 4 else 540 112; wait tasks/title; sleep 2",
-  "if tasks/chest_opened_2: unless tasks/chest_opened_3: tap 945 292; sleep 3; tap? go_home/dismiss 4 else 540 112; wait tasks/title; sleep 2",
+  "unless tasks/chest_opened_1: tap 437 292; sleep 3; until tasks/title: tap? go_home/dismiss 4 else 540 112; sleep 2",
+  "if tasks/chest_opened_1: unless tasks/chest_opened_2: tap 692 292; sleep 3; until tasks/title: tap? go_home/dismiss 4 else 540 112; sleep 2",
+  "if tasks/chest_opened_2: unless tasks/chest_opened_3: tap 945 292; sleep 3; until tasks/title: tap? go_home/dismiss 4 else 540 112; sleep 2",
   "tab home",
 ]

@@ -1,7 +1,8 @@
 # Village > Mini Games > Familiar: Dispatch, Tower earnings, Explore (Full-Auto), the daily
 # "Explore 5 times" quest. Starts and ends on the Village tab.
 # - Familiar card: second row, left.
-# - Dispatch (top): Confirm (team and 20 h preset), then the "In Progress" map: back arrow, never
+# - Dispatch (top) is locked until Familiar Tower floor 20 ("Unlocks at floor 20 in Familiar
+#   Tower" under it): then skipped. Unlocked: Confirm (team and 20 h preset), then the "In Progress" map: back arrow, never
 #   Cancel. Already dispatched: it opens on that map directly. A finished dispatch waiting to be
 #   collected hasn't been seen yet.
 # - Tower (right, below middle): Earnings (bottom right) > yellow Claim (grey when empty) >
@@ -20,14 +21,8 @@ steps = [
   "wait familiar/card",
   "tap 292 1336",                           # Familiar card > Go
   "wait familiar/tower",
-  # Dispatch
-  "tap familiar/dispatch",
-  "wait familiar/dispatch_title",
-  "sleep 2",
-  "if familiar/confirm: tap familiar/confirm",
-  "wait familiar/in_progress",
-  "tap 75 1850",
-  "wait familiar/tower",
+  # Dispatch (locked until Familiar Tower floor 20)
+  "unless familiar/dispatch_locked: tap familiar/dispatch; wait familiar/dispatch_title; sleep 2; if familiar/confirm: tap familiar/confirm; wait familiar/in_progress; tap 75 1850; wait familiar/tower",
   # Tower earnings
   "tap familiar/tower",
   "wait familiar/tower_title",

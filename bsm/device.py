@@ -16,6 +16,7 @@ class Device:
         self.serial = account.device
         self.instance = account.instance
         self.title = account.name  # BlueStacks window title = the instance's display name
+        self.pid: int | None = None  # HD-Player process started by start_instance
         self.settings = settings
 
     def _run(self, *args: str, check: bool = False) -> subprocess.CompletedProcess:
@@ -38,11 +39,13 @@ class Device:
         command = f'"{args[0]}" --instance {self.instance}'.replace("'", "''")
         wmi = subprocess.run(
             ["powershell", "-NoProfile", "-NonInteractive", "-Command",
-             f"(Invoke-CimMethod -ClassName Win32_Process -MethodName Create "
-             f"-Arguments @{{CommandLine='{command}'}}).ReturnValue"],
+             f"$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create "
+             f"-Arguments @{{CommandLine='{command}'}}; \"$($r.ReturnValue) $($r.ProcessId)\""],
             capture_output=True, text=True, creationflags=NO_WINDOW,
         ) if NO_WINDOW else None
-        if wmi is not None and wmi.returncode == 0 and wmi.stdout.strip() == "0":
+        if wmi is not None and wmi.returncode == 0 and wmi.stdout.split()[:1] == ["0"]:
+            parts = wmi.stdout.split()
+            self.pid = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else None
             return
         detached = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         breakaway = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0)
@@ -55,24 +58,30 @@ class Device:
                 continue
         raise RuntimeError(f"Couldn't start BlueStacks: {args}")
 
-    def stop_instance(self) -> bool:
-        """Close this instance's BlueStacks window (process HD-Player titled with its name).
-        Only that one: other instances keep running. False if none was found or it refused."""
+    def _players(self) -> str:
+        """PowerShell: this instance's HD-Player processes. By window title (the instance's
+        name), or the process start_instance started: in an error state the title changes."""
         title = self.title.replace("'", "''")
+        by_pid = f" -or $_.Id -eq {self.pid}" if self.pid else ""
+        return (f"@(Get-Process HD-Player -ErrorAction SilentlyContinue | "
+                f"Where-Object {{ $_.MainWindowTitle -eq '{title}'{by_pid} }})")
+
+    def stop_instance(self) -> bool:
+        """Close this instance's BlueStacks window, and only that one: other instances keep
+        running. Force-closed: a normal close asks "exit?" first. Start it again only after
+        a pause (a quick restart made BlueStacks fail to launch). False if none was found."""
         result = subprocess.run(
             ["powershell", "-NoProfile", "-NonInteractive", "-Command",
-             f"$p = Get-Process HD-Player -ErrorAction SilentlyContinue | Where-Object {{ $_.MainWindowTitle -eq '{title}' }}; "
-             "if (-not $p) { 'none' } else { $p | Stop-Process -Force -ErrorAction Stop; 'stopped' }"],
+             f"$p = {self._players()}; if ($p.Count -eq 0) {{ 'none' }} "
+             "else { $p | Stop-Process -Force -ErrorAction Stop; 'stopped' }"],
             capture_output=True, text=True, creationflags=NO_WINDOW,
         )
         return result.returncode == 0 and result.stdout.strip() == "stopped"
 
     def is_running_instance(self) -> bool:
         """Is this instance's BlueStacks window open?"""
-        title = self.title.replace("'", "''")
         result = subprocess.run(
-            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
-             f"@(Get-Process HD-Player -ErrorAction SilentlyContinue | Where-Object {{ $_.MainWindowTitle -eq '{title}' }}).Count"],
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", f"{self._players()}.Count"],
             capture_output=True, text=True, creationflags=NO_WINDOW,
         )
         return result.stdout.strip() not in ("", "0")

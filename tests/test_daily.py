@@ -33,7 +33,8 @@ class Instance(FakeDevice):
 @pytest.fixture
 def setup(sandbox, monkeypatch, make_session):
     monkeypatch.setattr(daily, "RUNS", sandbox / "runs")
-    monkeypatch.setattr(daily, "flow_minutes", lambda: 10)
+    monkeypatch.setattr(daily, "flow_minutes", lambda best_effort=False: 10)
+    monkeypatch.setattr(daily, "REBOOT_PAUSE", 0)
     ran: list[str] = []
     behaviour: dict = {}  # flow -> callable(session) run instead of just "done"
 
@@ -70,21 +71,37 @@ def test_runs_ticked_flows_in_order_and_skips_opt_in(setup):
     assert "4 done, 0 failed, 1 off" in (run / "summary.txt").read_text(encoding="utf-8")
 
 
-def test_failed_flow_is_reported_rebooted_and_not_retried(setup):
+def test_failed_flow_is_reported_and_not_retried_then_back_to_home(setup):
     setup.behaviour["a"] = lambda s: s.fail("Timed out after 30s waiting for x")
     progress = []
     results = run_daily(setup.s, {"a": True, "b": True, "c": False, "pearl": False}, plan=setup.plan,
                         progress=lambda f, st: progress.append((f, st)))
     assert statuses(results)["a"] == FAILED and statuses(results)["b"] == DONE
-    assert setup.ran == ["launch", "enter_game", "go_home", "a", "launch", "enter_game", "go_home", "b"]
-    assert setup.device.reboots == 1
+    assert setup.ran == ["launch", "enter_game", "go_home", "a", "go_home", "b"], "cheapest first: back to Home"
+    assert setup.device.reboots == 0
     run = next(setup.runs.iterdir())
     assert len(list(run.glob("*.txt"))) == 3, "failure report + log + summary"
+    assert "after A: back to Home" in (run / "summary.txt").read_text(encoding="utf-8")
     assert ("a", FAILED) in progress and ("c", SKIPPED) in progress
 
 
+def test_restarts_the_game_when_home_cant_be_reached(setup):
+    homes = []
+
+    def go_home(s):
+        homes.append(1)
+        if len(homes) == 2:  # the "back to Home" after the failure
+            s.fail("still a popup")
+
+    setup.behaviour["go_home"] = go_home
+    setup.behaviour["a"] = lambda s: s.fail("stuck")
+    results = run_daily(setup.s, {"a": True, "b": True, "c": False}, plan=setup.plan)
+    assert setup.ran == ["launch", "enter_game", "go_home", "a", "go_home", "launch", "enter_game", "go_home", "b"]
+    assert setup.device.reboots == 0 and statuses(results)["b"] == DONE
+
+
 def test_stuck_flow_counts_as_failed(setup, monkeypatch):
-    monkeypatch.setattr(daily, "flow_minutes", lambda: 0.2 / 60)
+    monkeypatch.setattr(daily, "flow_minutes", lambda best_effort=False: 0.2 / 60)
 
     def stuck(s):
         while True:
@@ -96,11 +113,27 @@ def test_stuck_flow_counts_as_failed(setup, monkeypatch):
     assert statuses(results)["c"] == DONE
 
 
-def test_start_failing_twice_after_a_reboot_stops_the_run(setup):
+def test_start_that_never_works_stops_the_run_after_two_reboots(setup):
     setup.behaviour["enter_game"] = lambda s: s.fail("no START")
     results = run_daily(setup.s, {"a": True, "b": True, "c": True}, plan=setup.plan)
     assert statuses(results) == {"start": FAILED, "a": NOT_RUN, "b": NOT_RUN, "c": NOT_RUN, "pearl": SKIPPED}
     assert setup.device.reboots == 2
+    assert setup.ran.count("go_home") == 0, "no 'back to Home' when Start itself failed"
+
+
+def test_reboot_recovers_when_the_game_restart_fails(setup):
+    tries = []
+
+    def enter(s):
+        tries.append(1)
+        if len(tries) == 2:  # the game restart after the failure
+            s.fail("no START")
+
+    setup.behaviour["enter_game"] = enter
+    setup.behaviour["go_home"] = lambda s: s.fail("popup") if len(tries) == 1 and setup.ran.count("go_home") == 2 else None
+    setup.behaviour["a"] = lambda s: s.fail("stuck")
+    results = run_daily(setup.s, {"a": True, "b": True, "c": False}, plan=setup.plan)
+    assert setup.device.reboots == 1 and statuses(results)["b"] == DONE
 
 
 def test_stop_by_user_marks_the_rest_not_run(setup):
@@ -114,5 +147,22 @@ def test_the_real_plan_loads_and_lists_every_daily_flow():
     plan = daily.load_plan()
     assert plan.flows[-2:] == ["union_hall", "tasks"], "Union Hall right before Tasks, Tasks last"
     assert set(plan.opt_in) == {"fishing_pearl", "fish"}
-    assert plan.flows.index("banquet") < plan.flows.index("item_shop"), "banquet coins first"
+    assert plan.flows.index("banquet") < plan.flows.index("item_shop_banquet"), "banquet coins first"
+    assert {"item_shop_trading_post", "item_shop_drakenberg", "item_shop_banquet", "shop_bundles"} <= plan.best_effort
     assert plan.flows[0] == "hall_of_fame" and plan.flows[1] == "ranking", "Hall of Fame boost before Ranking"
+
+
+def test_a_stuck_shop_gives_up_sooner_and_only_backs_out_to_home(setup, monkeypatch):
+    monkeypatch.setattr(daily, "flow_minutes", lambda best_effort=False: (0.2 if best_effort else 60) / 60)
+    plan = Plan("Daily Check-In", ["launch", "enter_game", "go_home"], [("G", ["a", "b", "c"])],
+                best_effort=frozenset({"b"}))
+
+    def stuck(s):
+        while True:
+            s.sleep(0.05)
+
+    setup.behaviour["b"] = stuck
+    results = run_daily(setup.s, {"a": True, "b": True, "c": True}, plan=plan)
+    assert statuses(results) == {"start": DONE, "a": DONE, "b": FAILED, "c": DONE}
+    assert results[2].seconds < 5, "a shop gives up after its own short limit"
+    assert setup.device.reboots == 0 and setup.ran[-2:] == ["go_home", "c"]

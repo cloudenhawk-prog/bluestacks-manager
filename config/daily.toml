@@ -1,23 +1,31 @@
 # Daily Check-In: every daily flow in one run, in this order. The panel lists them per group
 # with a tick box each (remembered per instance); `python -m bsm --account NAME --daily` runs the
 # same ticks.
-# - Start always runs. If it fails, the instance is rebooted and Start is tried once more.
+# - Start always runs. If it fails: restart the game, then reboot the instance (twice).
 # - The order goes right to left over the bottom menu (Drakenberg, Stage, Village, Home).
 #   Union Hall and Tasks come last: Union Hall right before Tasks so pupil-paired popups don't
 #   interrupt anything, Tasks last because it claims what all the others completed. Hall of Fame
 #   before Ranking: its blessing can raise what the Ranking rewards give.
 # - A flow that fails or gets stuck (longer than [daily] flow_minutes in settings.toml) is
 #   marked failed and not retried: its report, screen and last screenshots go to
-#   runs/<time>_<instance>/, the instance is rebooted (Start again) and the next flow runs.
+#   runs/<time>_<instance>/. Then it recovers, cheapest first (back out to Home, restart the
+#   game, reboot the instance) and the next flow runs. Every flow is timed (summary.txt).
 # - opt_in: unticked until you tick them. warn: shown next to the flow (it spends something).
+# - best_effort: shops. Stuck for more than [daily] best_effort_minutes, or failed: it's only
+#   backed out to Home, never a game restart or reboot (unless Home itself can't be reached).
 label = "Daily Check-In"
 
 start = ["launch", "enter_game", "go_home"]
 
+# Shops: skipped quickly when anything goes wrong (see best_effort above).
+best_effort = ["item_shop_trading_post", "item_shop_drakenberg", "item_shop_banquet", "fishing_pearl",
+               "shop_bundles"]
+
 [[group]]
 name = "Drakenberg"
 flows = ["hall_of_fame", "ranking", "trading_post", "roaming", "guild", "golemore_mine",
-         "archdemon_temple", "banquet", "item_shop", "fishing_pearl"]
+         "archdemon_temple", "banquet", "item_shop_trading_post", "item_shop_drakenberg",
+         "item_shop_banquet", "fishing_pearl"]
 
 [[group]]
 name = "Stage"
@@ -40,5 +48,7 @@ fishing_pearl = "Spends 200 gems"
 fish = "Uses all bait"
 
 [warn]
-item_shop = "Spends shop coins and gold"
+item_shop_trading_post = "Spends Trading Post coins"
+item_shop_drakenberg = "Spends gold"
+item_shop_banquet = "Spends banquet coins"
 building = "Spends gold"

@@ -517,7 +517,7 @@ def test_banquet_attends_until_the_free_seats_are_used(make_session, quick_seat,
     d.back = lambda: (key_back(), on_tap(d, 75, 1850))  # the Android back key acts like the arrow
     load_actions()["banquet"].run(make_session(d))
     assert d.screens[0] is left, "ends in Drakenberg"
-    assert seats["attended"] == min(free, 7)
+    assert seats["attended"] == min(free, 4)
     assert ((810, 696) in d.taps) == (not quick_seat and free > 0), "Gift Money only when Quick Seat was off"
     assert not any(abs(x - 810) < 80 and 760 < y < 1350 for x, y in d.taps), "never a lower gift row"
 
@@ -1449,10 +1449,18 @@ def item_shop_game(fresh: bool, pearl: bool = True):
 
 
 @pytest.mark.parametrize("fresh", [True, False])
-def test_item_shop_buys_ores_and_banquet_items(make_session, fresh):
+def test_trading_post_shop_buys_the_75_ores(make_session, fresh):
     d, st, left = item_shop_game(fresh)
-    load_actions()["item_shop"].run(make_session(d))
+    load_actions()["item_shop_trading_post"].run(make_session(d))
     assert st["buys"] == (["tp", "tp"] if fresh else [])
+    assert d.screens[0] is left
+
+
+@pytest.mark.parametrize("shop", ["item_shop_drakenberg", "item_shop_banquet"])
+def test_sold_out_shops_buy_nothing_and_end_on_drakenberg(make_session, shop):
+    d, st, left = item_shop_game(False)
+    load_actions()[shop].run(make_session(d))
+    assert st["buys"] == []
     assert d.screens[0] is left
 
 

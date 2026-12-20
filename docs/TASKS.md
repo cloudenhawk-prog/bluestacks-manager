@@ -23,7 +23,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Guild | Basic Donation (1000 gold) 4×, never the gem rows; closes the optional entry notice. Not in a guild: different page, not handled yet | 🧪 |
 | Golemore Mine | Auto through all attempts (Quick Clear needs 15 clears), then 5 Guild Assistance attacks (fellow 5th→1st, greyed skipped). Not in a guild: untested | 🧪 |
 | Archdemon Temple Challenge | every open portrait once (locked "starts after" ones skipped): Challenge, fill an empty team with the first 6 of the recommended type, Deploy, Skip; then Tasks > Weekly: turn in every green gift | 🧪 |
-| Banquet | attend banquets until the free seats are used (4 by default, 5 or 7 on some accounts: 7 attempts): top-left of the list, Quick Seat with Gift Money (top row only); once used up the paid "Choose A Gift" is closed with its X | 🧪 |
+| Banquet | attend up to 4 banquets (the default free seats; some accounts have 5 or 7, 4 is enough): top-left of the list, Quick Seat with Gift Money (top row only); once used up the paid "Choose A Gift" is closed with its X | 🧪 |
 
 ## Stage
 | Task | What | Status |
@@ -60,7 +60,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Task | What | Status |
 |------|------|--------|
 | Shop Bundles | Home sidebar > Shop > Bundles (switched to if it opens on Item Shop): every tab along the top (first 5, 2 drags of 2, last 5), green Free in the top pack claimed; gem prices never pressed, a Bundles buy dialog is cancelled (`shop_bundles`) | 🧪 |
-| Item Shop | Drakenberg > Trading Post > Shop, Switch Shop between shops: Trading Post ores for 75; Drakenberg ores for 2000 (top, by name) then 4500; Banquet Fame Card + Stamina Potion; MAX + Buy, X if it can't be bought (`item_shop`) | 🧪 |
+| Item Shops | Drakenberg > Trading Post > Shop, Switch Shop between shops; one action per shop so one problem only skips that shop: Trading Post ores for 75 (`item_shop_trading_post`); Drakenberg ores for 2000 (top, by name) then 4500 (`item_shop_drakenberg`); Banquet Fame Card + Stamina Potion (`item_shop_banquet`). MAX + Buy, X if it can't be bought. Best effort in Daily Check-In | 🧪 |
 | Fishing Pearl | same shop, Fishing Shop: the Pearl for 200 gems only (never the 1000 one); its own action so an account can skip it (`fishing_pearl`) | 🧪 |
 
 ## To consider (not planned)

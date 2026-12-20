@@ -50,3 +50,15 @@ still = 6       # px the view must shift to count as moving (idle animations don
 # Daily Check-In: a flow still running after this many minutes counts as stuck: it's marked
 # failed, the instance is rebooted and the next flow runs.
 flow_minutes = 10
+# Shops (best_effort in daily.toml) get less: they're only worth it when they just work.
+best_effort_minutes = 3
+
+# Look less mechanical: every pause and settle is randomly longer or shorter, taps land a few
+# pixels off the exact spot, drags vary in speed. Set all to 0/1 for exact timing.
+[human]
+speed = 1.0          # scales every pause and settle: 0.6 = 40% shorter. Waits for a screen are not scaled.
+pause_min = 0.7      # a pause lasts between pause_min and pause_max times its set length...
+pause_max = 1.25
+pause_extra = 0.3    # ...plus 0 to this many seconds
+tap_jitter = 6       # px a tap may land off its target, each way
+drag_jitter = 120    # ms a drag may be faster or slower

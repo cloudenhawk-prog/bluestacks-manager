@@ -50,6 +50,7 @@ def settings(monkeypatch):
             settle=0,
             relax={**s.relax, "after": 0.2},
             timeouts={**s.timeouts, "screen": 1, "home": 1, "device": 1, "boot": 1},
+            human={},  # exact taps and pauses: replays check positions
             **overrides,
         )
 

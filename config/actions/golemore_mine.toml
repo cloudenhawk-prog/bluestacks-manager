@@ -14,6 +14,8 @@
 #   and not right away, hence the repeated tap at (540, 1450) while it shows.
 # - A used fellow may vanish from the list or stay greyed with "No remaining chances": greyed
 #   slots are skipped. At 0/5 nothing is picked. If nothing is picked the dialog is closed.
+# - First visit on an account: Erica's intro talk covers the mine; its SKIP (top right) ends it
+#   (screenshots/golemore_mine/first_visit_intro.png).
 # - Not in a guild: unknown, untested.
 # Reference shots: screenshots/golemore_mine/.
 label = "Golemore Mine"
@@ -22,6 +24,8 @@ steps = [
   "sleep 3",                                 # on entry Drakenberg may auto-scroll right (new accounts)
   "until golemore_mine/label: swipe left",   # drag right until the label shows
   "tap golemore_mine/label",
+  "wait golemore_mine/title golemore_mine/intro_skip",
+  "tap? golemore_mine/intro_skip",           # first visit: Erica's intro, SKIP (top right)
   "wait golemore_mine/title",
   "tap golemore_mine/extract",
   "wait golemore_mine/assist",

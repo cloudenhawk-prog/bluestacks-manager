@@ -273,7 +273,7 @@ def tab(args: list[str]) -> Step:
 
 def sleep(args: list[str]) -> Step:
     (seconds,) = numbers(args, 1, float)
-    return lambda s: s.sleep(seconds)
+    return lambda s: s.pause(seconds)
 
 
 def repeat(args: list[str], body: Step) -> Step:
