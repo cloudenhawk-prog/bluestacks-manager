@@ -1169,3 +1169,55 @@ def test_tasks_claims_and_opens_chests(make_session, start_on_achievement):
     load_actions()["tasks"].run(make_session(d))
     assert done == ["claim", "chest", "preview"]
     assert d.screens[0] is home
+
+
+# -- Home > Family Gift & Skill (screenshots/family_gift/) ------------------------------
+
+
+@pytest.mark.parametrize("first_maxed", [False, True])
+def test_family_gift_and_skill(make_session, first_maxed):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, mid, left = shot("home"), shot("dates/home_mid"), shot("dates/home_left")
+    fam = shot("dates/family")
+    g = {n: shot(f"family_gift/{n}") for n in (
+        "member", "gift_window", "gifted", "skills", "search3_1", "search3_2", "fathomed_4")}
+    done: list[str] = []
+
+    def on_swipe(d):
+        x1, _, x2, _ = d.swipes[-1][:4]
+        if x2 > x1:
+            d.show(left if d.screens[0] is mid else mid if d.screens[0] is home else d.screens[0])
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=30: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        assert not ((cur is g["gift_window"] or cur is g["gifted"]) and x > 540 and abs(y - 1792) < 40), "never Batch Gift"
+        assert not (abs(y - 1677) < 40 and 380 < x < 680), "never Advanced"
+        if cur is left and near(500, 1377, 70):
+            d.show(fam)
+        elif cur is fam and (x, y) == (200, 480):
+            d.show(g["member"])
+        elif cur is g["member"] and near(975, 1677, 70, 50):
+            d.show(g["gift_window"])
+        elif cur is g["gift_window"] and near(305, 1792):
+            done.append("gift")
+            d.show(g["gifted"])
+        elif cur is g["gifted"] and near(1002, 1282, 40, 40):
+            d.show(g["member"])
+        elif cur is g["member"] and near(640, 1882, 60, 40):
+            d.show(g["search3_1"] if first_maxed else g["skills"])
+        elif cur is g["search3_1"] and 960 < y < 1420:
+            done.append("pick")
+            d.show(g["search3_2"])
+        elif (cur is g["skills"] or cur is g["search3_2"]) and near(855, 1677, 70):
+            done.append("fathom")
+            d.show(g["fathomed_4"])
+        elif cur is g["fathomed_4"] and near(1002, 833, 40, 40):
+            d.show(g["member"])
+        elif y > 1780 and x < 150:
+            d.show(fam if cur is g["member"] else home)
+
+    d = Game(home, on_tap=on_tap, on_swipe=on_swipe)
+    load_actions()["family_gift"].run(make_session(d))
+    assert done == ["gift"] + (["pick"] if first_maxed else []) + ["fathom"]
+    assert d.screens[0] is home

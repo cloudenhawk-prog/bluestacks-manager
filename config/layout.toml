@@ -72,6 +72,17 @@ storage = [990, 1850]
 "tasks/chest_opened_1" = [367, 215, 140, 140]
 "tasks/chest_opened_2" = [622, 215, 140, 140]
 "tasks/chest_opened_3" = [875, 215, 140, 140]
+# Family Gift: only the left (single) Gift button, never Batch Gift on the right
+"family_gift/gift" = [150, 1740, 320, 110]
+# Family skills: Fathom is the right button (Advanced, left, is never pressed)
+"family_gift/fathom" = [700, 1620, 330, 120]
+# Family skill track (keeps the big icon in the panel below out)
+"family_gift/diligent" = [0, 960, 1080, 460]
+"family_gift/informed" = [0, 960, 1080, 460]
+"family_gift/brave" = [0, 960, 1080, 460]
+"family_gift/inspiring" = [0, 960, 1080, 460]
+"family_gift/unfettered" = [0, 960, 1080, 460]
+"family_gift/universal" = [0, 960, 1080, 460]
 # School pupil slots (bottom row), one region each
 "school/empty_1" = [47, 1480, 200, 250]
 "school/locked_1" = [47, 1480, 200, 250]

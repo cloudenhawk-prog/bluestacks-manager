@@ -51,6 +51,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 |------|------|--------|
 | Dates | leftmost Home view > Family: Auto Date ticked, Auto Date (all DP at once), tap the results away, red OK on every Adopt Child (never Go Educate); with 0 DP the Use Item (Succubus Tonic) is closed, never Use (`dates`) | 🧪 |
 | Tasks | Home sidebar > Tasks, Daily tab (title "Daily Task"): one green Claim turns in all, then tap the first activity chest not opened yet (opens every unlocked one; a locked one only shows a preview). Orange Go and the Achievement tab are not touched (`tasks`) | 🧪 |
+| Family Gift & Skill | Family > top-left member (strongest): one Gift (never Batch Gift), red X; Skills: keep the selected skill if it shows Fathom, else tap a skill without a MAX tag (drag on a batch if none), one gold Fathom (never Advanced) (`family_gift`) | 🧪 |
 | Mails | claim mail rewards | ⬜ |
 | Profile | claim the daily gem reward from profile rank | ⬜ |
 

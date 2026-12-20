@@ -1,0 +1,41 @@
+# Home > Family: gift the top-left member (always the strongest) once, then try one skill upgrade.
+# Starts and ends on the Home tab. Reference shots: screenshots/family_gift/.
+# - Gift: the big gift box bottom right opens "Select a gift" with an item already chosen.
+#   One Gift (left button; the region keeps it off Batch Gift on the right): the count drops by
+#   one. The little red X closes the window and stays on the member.
+# - Skills (bottom bar): the panel under the skill track shows a green Fathom (gold; next to
+#   Advanced, which is never pressed) for a skill that isn't maxed and "Fully Fathomed" for a
+#   maxed one (MAX tag, +25%). Skill 1 is selected on entry. If it's maxed, the flow taps a skill
+#   on screen without a MAX tag (6 kinds: diligent, informed, brave, inspiring, unfettered,
+#   universal; each image is the icon's top right, where the tag sits), else drags the track one
+#   batch on. A tapped skill gets selected and the track centres on it. One Fathom (a single
+#   attempt, success or not), then out.
+#   With every skill maxed there's no Fathom: nothing is pressed.
+label = "Family Gift & Skill"
+steps = [
+  "tab home",
+  "sleep 2",
+  "until dates/family_label: swipe right 300 1150",
+  "tap dates/family_label",
+  "wait dates/title",
+  "sleep 2",
+  "tap 200 480",                       # top-left member
+  "wait family_gift/title",
+  "sleep 2",
+  "tap family_gift/gift_icon",
+  "wait family_gift/select_title",
+  "sleep 2",
+  "tap family_gift/gift",
+  "sleep 3",
+  "tap family_gift/close",
+  "wait family_gift/skills_icon",
+  "sleep 2",
+  "tap family_gift/skills_icon",
+  "wait family_gift/skills_title",
+  "sleep 2",
+  "repeat 8: unless family_gift/fathom: if family_gift/diligent: tap family_gift/diligent; unless family_gift/fathom: if family_gift/informed: tap family_gift/informed; unless family_gift/fathom: if family_gift/brave: tap family_gift/brave; unless family_gift/fathom: if family_gift/inspiring: tap family_gift/inspiring; unless family_gift/fathom: if family_gift/unfettered: tap family_gift/unfettered; unless family_gift/fathom: if family_gift/universal: tap family_gift/universal; unless family_gift/fathom: drag left 813 900 1230; sleep 1",
+  "if family_gift/fathom: tap family_gift/fathom",
+  "sleep 3",
+  "tap? go_home/dismiss 4",
+  "tab home",
+]
