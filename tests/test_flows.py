@@ -1264,3 +1264,42 @@ def test_artifacts_reforges_once(make_session, ur):
     load_actions()["artifacts"].run(make_session(d))
     assert done == ["reforge"]
     assert d.screens[0] is home
+
+
+# -- Home > Mails (screenshots/mails/) ---------------------------------------------------
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_mails_claims_daily_and_system(make_session, fresh):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    m = {n: shot(f"mails/{n}") for n in (
+        "home", "daily", "daily_rewards", "daily_claimed", "system", "system_rewards", "system_claimed")}
+    daily, system = (m["daily"], m["system"]) if fresh else (m["daily_claimed"], m["system_claimed"])
+    done: list[str] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=30: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        assert not (abs(y - 1420) < 50 and x < 540), "never Delete Read"
+        if cur is m["home"] and near(980, 1307, 50, 40):
+            d.show(daily)
+        elif near(790, 1420, 120):
+            if cur is m["daily"]:
+                done.append("daily")
+                d.show(m["daily_rewards"])
+            elif cur is m["system"]:
+                done.append("system")
+                d.show(m["system_rewards"])
+        elif cur is m["daily_rewards"] and near(540, 1250, 150):
+            d.show(m["daily_claimed"])
+        elif cur is m["system_rewards"] and near(540, 1375, 150):
+            d.show(m["system_claimed"])
+        elif near(870, 1570, 80, 40) and (cur is daily or cur is m["daily_claimed"]):
+            d.show(system)
+        elif near(975, 295, 40, 40):
+            d.show(m["home"])
+
+    d = Game(m["home"], on_tap=on_tap)
+    load_actions()["mails"].run(make_session(d))
+    assert done == (["daily", "system"] if fresh else [])
+    assert d.screens[0] is m["home"]

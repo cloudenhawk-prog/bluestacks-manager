@@ -1,0 +1,29 @@
+# Home > Mails (right sidebar): Claim All on the Daily tab and on the System tab, tapping each
+# reward popup away ("Tap to continue"). Delete Read (red, left) is never pressed. With nothing
+# to claim, Claim All does nothing. Starts and ends on the Home tab. Shots: screenshots/mails/.
+label = "Mails"
+steps = [
+  "tab home",
+  "sleep 2",
+  "tap mails/icon",
+  "wait mails/title",
+  "sleep 2",
+  "unless mails/daily_on: tap 660 1562",
+  "wait mails/daily_on",
+  "sleep 1",
+  "tap mails/claim_all",
+  "sleep 3",
+  "tap? go_home/dismiss 4",
+  "wait mails/title",
+  "sleep 1",
+  "tap 870 1570",                       # System tab
+  "wait mails/system_on",
+  "sleep 2",
+  "tap mails/claim_all",
+  "sleep 3",
+  "tap? go_home/dismiss 4",
+  "wait mails/title",
+  "sleep 1",
+  "tap mails/close",
+  "tab home",
+]
