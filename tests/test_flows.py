@@ -1221,3 +1221,46 @@ def test_family_gift_and_skill(make_session, first_maxed):
     load_actions()["family_gift"].run(make_session(d))
     assert done == ["gift"] + (["pick"] if first_maxed else []) + ["fathom"]
     assert d.screens[0] is home
+
+
+# -- Home > Artifacts (screenshots/artifacts/) ------------------------------------------
+
+
+@pytest.mark.parametrize("ur", [False, True])
+def test_artifacts_reforges_once(make_session, ur):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, mid = shot("home"), shot("dates/home_mid")
+    a = {n: shot(f"artifacts/{n}") for n in (
+        "home_left", "list", "artifact", "node", "reforged_4", "ur_artifact", "ur_reforge_panel")}
+    art, panel = (a["ur_artifact"], a["ur_reforge_panel"]) if ur else (a["artifact"], a["node"])
+    done: list[str] = []
+
+    def on_swipe(d):
+        x1, _, x2, _ = d.swipes[-1][:4]
+        if x2 > x1:
+            cur = d.screens[0]
+            d.show(a["home_left"] if cur is mid else mid if cur is home else cur)
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=30: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        assert not (cur is panel and abs(y - 1655) < 50 and x < 600), "never Advanced / Auto Reforge"
+        assert not (cur is panel and near(810, 1500, 60, 50)), "never the New check"
+        if cur is a["home_left"] and near(865, 970, 80):
+            d.show(a["list"])
+        elif cur is a["list"] and (x, y) == (203, 480):
+            d.show(art)
+        elif cur is art and (x, y) == (153, 1325):
+            d.show(panel)
+        elif cur is panel and near(810, 1654, 90):
+            done.append("reforge")
+            d.show(a["reforged_4"])
+        elif near(1009, 664, 40, 40):
+            d.show(art)
+        elif y > 1780 and x < 150:
+            d.show(a["list"] if cur is art else home)
+
+    d = Game(home, on_tap=on_tap, on_swipe=on_swipe)
+    load_actions()["artifacts"].run(make_session(d))
+    assert done == ["reforge"]
+    assert d.screens[0] is home

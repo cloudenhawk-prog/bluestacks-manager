@@ -83,6 +83,8 @@ storage = [990, 1850]
 "family_gift/inspiring" = [0, 960, 1080, 460]
 "family_gift/unfettered" = [0, 960, 1080, 460]
 "family_gift/universal" = [0, 960, 1080, 460]
+# Artifact Reforge: the right button only (Advanced, left, uses items)
+"artifacts/reforge" = [620, 1580, 420, 160]
 # School pupil slots (bottom row), one region each
 "school/empty_1" = [47, 1480, 200, 250]
 "school/locked_1" = [47, 1480, 200, 250]

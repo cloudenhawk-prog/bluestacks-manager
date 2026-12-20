@@ -1,0 +1,35 @@
+# Home (leftmost view) > Artifacts: one Reforge attempt on a skill node of the first artifact.
+# Starts and ends on the Home tab. Reference shots: screenshots/artifacts/ (ur_*: a UR artifact
+# from another account, which has Materia / Awaken / Skill tabs; the Skill tab is open on entry
+# and its Effect nodes and Reforge panel are the same as on a lower artifact).
+# - The list opens on Own; the first card is the best artifact. Its Enhance page shows the
+#   Effect nodes (5 in a row; colour = type; fill = how far toward the 25% max).
+# - Tapping a node opens the Reforge panel: Old (the node) > New (a pending roll, with a green
+#   check that would swap it in: never pressed). Reforge (green, gold) is the right button;
+#   Advanced (orange, uses items) and Auto Reforge are never pressed. If the first node shows no
+#   Reforge (maxed), the next nodes are tried in the panel's row (y 840). One Reforge, success or
+#   not, then out.
+label = "Artifacts"
+steps = [
+  "tab home",
+  "sleep 2",
+  "until dates/family_label: swipe right 300 1150",
+  "sleep 1",
+  "tap artifacts/label",
+  "wait artifacts/list_title",
+  "sleep 2",
+  "tap 203 480",                         # first artifact
+  "wait artifacts/enhance",
+  "sleep 2",
+  "tap 153 1325",                        # first Effect node
+  "wait artifacts/close",
+  "sleep 2",
+  "unless artifacts/reforge: tap 343 840",
+  "unless artifacts/reforge: tap 537 840",
+  "unless artifacts/reforge: tap 730 840",
+  "unless artifacts/reforge: tap 922 840",
+  "if artifacts/reforge: tap artifacts/reforge",
+  "sleep 3",
+  "tap? go_home/dismiss 4",
+  "tab home",
+]
