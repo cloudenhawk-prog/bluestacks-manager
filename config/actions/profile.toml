@@ -1,0 +1,17 @@
+# Home > Profile (the avatar, top left; the picture varies but the spot doesn't): claim the
+# Rank Reward chest (right side, just below the centre). Closed red chest = unclaimed: one tap
+# gives gems, "Tap to continue". Open chest = already claimed: nothing to do. Upgrade and the
+# bottom buttons are never pressed. Starts and ends on the Home tab. Shots: screenshots/profile/.
+label = "Profile"
+steps = [
+  "tab home",
+  "sleep 2",
+  "tap 90 90",
+  "wait profile/title",
+  "sleep 2",
+  "if profile/chest_closed: tap profile/chest_closed",
+  "sleep 3",
+  "tap? go_home/dismiss 4",
+  "wait profile/title",
+  "tab home",
+]

@@ -1303,3 +1303,33 @@ def test_mails_claims_daily_and_system(make_session, fresh):
     load_actions()["mails"].run(make_session(d))
     assert done == (["daily", "system"] if fresh else [])
     assert d.screens[0] is m["home"]
+
+
+# -- Home > Profile (screenshots/profile/) -----------------------------------------------
+
+
+@pytest.mark.parametrize("unclaimed", [True, False])
+def test_profile_claims_rank_reward(make_session, unclaimed):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home = shot("mails/home")
+    p = {n: shot(f"profile/{n}") for n in ("profile", "rewards", "claimed")}
+    done: list[str] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=30: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        assert not near(540, 1670, 160, 50), "never Upgrade"
+        if cur is home and (x, y) == (90, 90):
+            d.show(p["profile"] if unclaimed else p["claimed"])
+        elif cur is p["profile"] and near(965, 1145, 50, 50):
+            done.append("chest")
+            d.show(p["rewards"])
+        elif cur is p["rewards"] and near(540, 1168, 150):
+            d.show(p["claimed"])
+        elif y > 1780 and x < 150:
+            d.show(home)
+
+    d = Game(home, on_tap=on_tap)
+    load_actions()["profile"].run(make_session(d))
+    assert done == (["chest"] if unclaimed else [])
+    assert d.screens[0] is home

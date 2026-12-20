@@ -54,7 +54,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Family Gift & Skill | Family > top-left member (strongest): one Gift (never Batch Gift), red X; Skills: keep the selected skill if it shows Fathom, else tap a skill without a MAX tag (drag on a batch if none), one gold Fathom (never Advanced) (`family_gift`) | 🧪 |
 | Artifacts | leftmost Home view > Artifacts > first artifact: tap the first Effect node (next ones if it shows no Reforge), one gold Reforge; never Advanced, Auto Reforge or the New check (`artifacts`) | 🧪 |
 | Mails | Home sidebar > Mails: Claim All on Daily, then on System, tapping each reward popup away; never Delete Read (`mails`) | 🧪 |
-| Profile | claim the daily gem reward from profile rank | ⬜ |
+| Profile | Home avatar (top left) > Player Info: tap the Rank Reward chest if it is closed (gems), tap the popup away; open chest = already claimed (`profile`) | 🧪 |
 
 ## Other
 | Task | What | Status |
