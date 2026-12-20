@@ -1068,7 +1068,7 @@ def test_field_trip_runs_once(make_session, misclick):
 
     def on_tap(d, x, y):
         cur = d.screens[0]
-        if cur is v and abs(x - 917) < 60 and abs(y - 1415) < 40:
+        if cur is v and abs(x - 917) < 60 and abs(y - 1378) < 15:
             d.show(union if st["miss"] else main)
             st["miss"] = False
         elif (cur is main or cur is after) and abs(x - 880) < 120 and abs(y - 1572) < 40:

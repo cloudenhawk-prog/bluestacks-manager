@@ -1,9 +1,10 @@
 # Village > Field Trip: one Field Trip press (daily quest). Starts and ends on the Village tab.
 # - Getting there: like the School (400 px drags from the leftmost Village view); Field Trip is the
 #   covered wagon right of / below Union Hall, partly under its roof. The map keeps gliding for a
-#   moment after a drag, so it waits 3 s before tapping 40 px under the label (6/6 on Fire; the
-#   label center itself opened Union Hall once). If another screen opens, it goes back and retries
-#   once.
+#   moment after a drag, so it waits 3 s, then taps the Field Trip label itself (4/4 on Fire).
+#   40-70 px under the label is where Union Hall's roof meets the wagon: that opened Union Hall
+#   most of the time, and so did the wagon's left half. If another screen opens anyway, it goes
+#   back and retries once.
 # - Auto (bottom right) on, then the carriage "Field Trip" button: with Auto it runs 10 trips at
 #   once (gold cost rises with each trip of the day) and shows a Congratulations list: green OK.
 # Reference shots: screenshots/field_trip/.
