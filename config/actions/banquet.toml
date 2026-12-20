@@ -1,28 +1,79 @@
-# Drakenberg > Banquet (leftmost view): attend one banquet another player hosts. My Banquet,
-# Shop, Records and Leaderboard are left alone. Starts and ends on Drakenberg.
-# - Attend (bottom) opens the list; join the top-left one (oldest, or the only one).
-# - Inside: Quick Seat must be ticked. Ticking it opens "Choose A Gift": only ever the top row,
-#   Gift Money (gold). The rows below cost gems / items, so Save is tapped only when "Gift Money"
-#   is seen in the top row's spot.
-# - Take Seat -> "Successfully Attended" (Tap to continue) -> back out (party, Banquet).
-# - The attended banquet then leaves the list; others still show Attend. Whether a second one
-#   counts / is allowed is unknown, so the flow attends one.
-# Reference shots: screenshots/banquet/.
+# Drakenberg > Banquet (leftmost view): attend banquets other players host until the free seats
+# are used (Gift Money n/4 by default, 5 or 7 on some accounts: 7 attempts). My Banquet, Shop, Records and Leaderboard are left alone.
+# Starts and ends on Drakenberg. Reference shots: screenshots/banquet/.
+# Each attempt starts on the Banquet screen:
+# - Attend (bottom) opens the list; join the top-left one. An attended banquet leaves the list.
+# - Inside: Quick Seat must be ticked. Ticking it opens "Choose A Gift" (Save buttons): only ever
+#   the top row, Gift Money (gold), saved only when "Gift Money" is seen in the top row's spot.
+# - Take Seat -> "Successfully Attended" (Tap to continue).
+# - With the free seats used (Gift Money 0/n), Take Seat instead opens "Choose A Gift" with Take
+#   Seat buttons that cost gems / items (screenshots/banquet/paid_gifts.png): only its X is
+#   pressed, never a Take Seat in it.
+# - Then back out until the Banquet screen shows.
+# Each attended banquet gives about 160 banquet coins (the Banquet Shop buys cost 600 a day).
 label = "Banquet"
 steps = [
   "tab drakenberg",
-  "sleep 3",                                 # on entry Drakenberg may auto-scroll right (new accounts)
-  "until banquet/label: swipe right",        # drag left until the label shows (auto-scroll can undo a drag)
+  "sleep 3",
+  "until banquet/label: swipe right",
   "tap banquet/label",
   "wait banquet/title",
-  "tap banquet/attend",
-  "wait banquet/list_title",
-  "tap banquet/join",                        # green Attend of the top-left banquet
-  "wait banquet/take_seat",
-  "tap? banquet/quick_off",                  # tick Quick Seat if it's off: opens Choose A Gift
-  "if banquet/gift_money: tap 810 696",      # Save on Gift Money (top row only)
-  "wait banquet/quick_on",
-  "tap banquet/take_seat",
-  "tap go_home/dismiss 30",                  # Successfully Attended: Tap to continue
-  "tab drakenberg",                          # back out: party, Banquet, Drakenberg
+  "sleep 2",
+  "if banquet/attend: tap banquet/attend; sleep 3",
+  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/quick_off: tap banquet/quick_off; sleep 2",
+  "if banquet/gift_money: tap 810 696; sleep 2",
+  "if banquet/quick_on: tap banquet/take_seat; sleep 3",
+  "tap? go_home/dismiss 5",
+  "if banquet/gift_title: tap 898 466; sleep 2",
+  "until banquet/title: back; sleep 2",
+  "if banquet/attend: tap banquet/attend; sleep 3",
+  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/quick_off: tap banquet/quick_off; sleep 2",
+  "if banquet/gift_money: tap 810 696; sleep 2",
+  "if banquet/quick_on: tap banquet/take_seat; sleep 3",
+  "tap? go_home/dismiss 5",
+  "if banquet/gift_title: tap 898 466; sleep 2",
+  "until banquet/title: back; sleep 2",
+  "if banquet/attend: tap banquet/attend; sleep 3",
+  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/quick_off: tap banquet/quick_off; sleep 2",
+  "if banquet/gift_money: tap 810 696; sleep 2",
+  "if banquet/quick_on: tap banquet/take_seat; sleep 3",
+  "tap? go_home/dismiss 5",
+  "if banquet/gift_title: tap 898 466; sleep 2",
+  "until banquet/title: back; sleep 2",
+  "if banquet/attend: tap banquet/attend; sleep 3",
+  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/quick_off: tap banquet/quick_off; sleep 2",
+  "if banquet/gift_money: tap 810 696; sleep 2",
+  "if banquet/quick_on: tap banquet/take_seat; sleep 3",
+  "tap? go_home/dismiss 5",
+  "if banquet/gift_title: tap 898 466; sleep 2",
+  "until banquet/title: back; sleep 2",
+  "if banquet/attend: tap banquet/attend; sleep 3",
+  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/quick_off: tap banquet/quick_off; sleep 2",
+  "if banquet/gift_money: tap 810 696; sleep 2",
+  "if banquet/quick_on: tap banquet/take_seat; sleep 3",
+  "tap? go_home/dismiss 5",
+  "if banquet/gift_title: tap 898 466; sleep 2",
+  "until banquet/title: back; sleep 2",
+  "if banquet/attend: tap banquet/attend; sleep 3",
+  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/quick_off: tap banquet/quick_off; sleep 2",
+  "if banquet/gift_money: tap 810 696; sleep 2",
+  "if banquet/quick_on: tap banquet/take_seat; sleep 3",
+  "tap? go_home/dismiss 5",
+  "if banquet/gift_title: tap 898 466; sleep 2",
+  "until banquet/title: back; sleep 2",
+  "if banquet/attend: tap banquet/attend; sleep 3",
+  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/quick_off: tap banquet/quick_off; sleep 2",
+  "if banquet/gift_money: tap 810 696; sleep 2",
+  "if banquet/quick_on: tap banquet/take_seat; sleep 3",
+  "tap? go_home/dismiss 5",
+  "if banquet/gift_title: tap 898 466; sleep 2",
+  "until banquet/title: back; sleep 2",
+  "tab drakenberg",
 ]

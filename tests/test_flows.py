@@ -475,12 +475,13 @@ def test_roaming(make_session, start, goes, encounter):
 # -- Banquet on the real screens (screenshots/banquet/) -------------------------------
 
 
-@pytest.mark.parametrize("quick_seat", [True, False])
-def test_banquet_attends_the_top_left_one(make_session, quick_seat):
+@pytest.mark.parametrize(("quick_seat", "free"), [(True, 4), (False, 4), (True, 0), (True, 7)])
+def test_banquet_attends_until_the_free_seats_are_used(make_session, quick_seat, free):
     shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
     home, right, left = shot("home"), shot("tabs/drakenberg"), shot("drakenberg/left")
     b = {n: shot(f"banquet/{n}") for n in (
-        "main", "list", "party", "party_quick_off", "choose_gift", "attended", "party_seated")}
+        "main", "list", "party", "party_quick_off", "choose_gift", "attended", "party_seated", "paid_gifts")}
+    seats = {"free": free, "attended": 0}
 
     def on_tap(d, x, y):
         cur = d.screens[0]
@@ -497,16 +498,27 @@ def test_banquet_attends_the_top_left_one(make_session, quick_seat):
         elif cur is b["choose_gift"] and (x, y) == (810, 696):
             d.show(b["party"])
         elif cur is b["party"] and abs(x - 540) < 110 and abs(y - 1622) < 30:
-            d.show(b["attended"])
+            if seats["free"]:
+                seats["free"] -= 1
+                seats["attended"] += 1
+                d.show(b["attended"])
+            else:
+                d.show(b["paid_gifts"])
+        elif cur is b["paid_gifts"]:
+            assert (x, y) == (898, 466), f"only the paid chooser's X, not {(x, y)}"
+            d.show(b["party"])
         elif cur is b["attended"] and abs(x - 540) < 150 and abs(y - 1230) < 40:
             d.show(b["party_seated"])
         elif (x, y) == (75, 1850) or (x < 150 and y > 1800):
-            d.show(b["main"] if cur is b["party_seated"] else left if cur is b["main"] else cur)
+            d.show(b["main"] if cur is b["party_seated"] or cur is b["party"] else left if cur is b["main"] else cur)
 
     d = Game(home, on_tap=on_tap, on_swipe=lambda d: d.show(left))
+    key_back = d.back
+    d.back = lambda: (key_back(), on_tap(d, 75, 1850))  # the Android back key acts like the arrow
     load_actions()["banquet"].run(make_session(d))
     assert d.screens[0] is left, "ends in Drakenberg"
-    assert ((810, 696) in d.taps) == (not quick_seat), "Gift Money only when Quick Seat was off"
+    assert seats["attended"] == min(free, 7)
+    assert ((810, 696) in d.taps) == (not quick_seat and free > 0), "Gift Money only when Quick Seat was off"
     assert not any(abs(x - 810) < 80 and 760 < y < 1350 for x, y in d.taps), "never a lower gift row"
 
 
@@ -1450,3 +1462,62 @@ def test_fishing_pearl_buys_the_200_gem_pearl(make_session, fresh):
     load_actions()["fishing_pearl"].run(make_session(d))
     assert st["buys"] == (["pearl"] if fresh else [])
     assert d.screens[0] is left
+
+
+# -- Village > Mini Games > Fish (screenshots/fish/, from Recoil) --------------------------
+
+
+@pytest.mark.parametrize(("gear", "bait"), [("rod", "level_up"), ("net_off", "plain"), ("net_on", "none")])
+def test_fish_nets_until_the_bait_is_gone(make_session, gear, bait):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left = shot("village/left")
+    f = {n: shot(f"fish/{n}") for n in (
+        "mini_games", "location", "rod_mode", "net_mode", "net_ticked", "congratulations", "level_up",
+        "congratulations_2", "source_no_bait")}
+    # what each Net press brings up, in order
+    presses = {"level_up": [("congratulations", "level_up"), ("congratulations_2",)], "plain": [("congratulations_2",)],
+               "none": []}[bait]
+    st = {"screen": {"rod": f["rod_mode"], "net_off": f["net_mode"], "net_on": f["net_ticked"]}[gear],
+          "queue": [], "presses": 0}
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=40: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        if cur is left and abs(x - 990) < 100 and abs(y - 1610) < 40:
+            d.show(f["mini_games"])
+        elif cur is f["mini_games"] and (x, y) == (788, 1336):
+            d.show(f["location"])
+        elif cur is f["location"] and near(915, 1675, 80, 60):
+            d.show(st["screen"])
+        elif cur is f["rod_mode"] and near(988, 1245):
+            st["screen"] = f["net_mode"]
+            d.show(st["screen"])
+        elif cur is f["net_mode"] and near(730, 1696, 30, 30):
+            st["screen"] = f["net_ticked"]
+            d.show(st["screen"])
+        elif cur is f["rod_mode"] and near(850, 1500, 90, 90):
+            raise AssertionError("fished with the Rod")
+        elif cur is f["net_mode"] and near(850, 1500, 90, 90):
+            raise AssertionError("netted without x100")
+        elif cur is f["net_ticked"] and near(850, 1500, 90, 90):
+            st["presses"] += 1
+            if presses:
+                st["queue"] = list(presses.pop(0))
+                d.show(f[st["queue"].pop(0)])
+            else:
+                d.show(f["source_no_bait"])
+        elif (cur is f["congratulations"] or cur is f["congratulations_2"] or cur is f["level_up"]) and (
+                near(540, 1722, 120) or near(540, 1397, 120)):
+            d.show(f[st["queue"].pop(0)] if st["queue"] else st["screen"])
+        elif cur is f["source_no_bait"]:
+            assert near(965, 662, 40, 40), f"only the Source X, not {(x, y)}"
+            d.show(st["screen"])
+        elif x < 150 and y > 1780:
+            d.show(f["location"] if cur is st["screen"] else left)
+
+    d = Game(left, on_tap=on_tap)
+    key_back = d.back
+    d.back = lambda: (key_back(), on_tap(d, 75, 1850))
+    load_actions()["fish"].run(make_session(d))
+    assert st["presses"] == {"level_up": 3, "plain": 2, "none": 1}[bait], "Net until Source"
+    assert d.screens[0] is left, "ends on the Village"
