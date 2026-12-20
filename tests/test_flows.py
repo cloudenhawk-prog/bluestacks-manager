@@ -1083,3 +1083,45 @@ def test_field_trip_runs_once(make_session, misclick):
     load_actions()["field_trip"].run(make_session(d))
     assert trips == ["trip"]
     assert d.screens[0] is left
+
+
+# -- Home > Family: Dates (screenshots/dates/) -----------------------------------------
+
+
+@pytest.mark.parametrize(("dp", "children"), [(True, 3), (True, 0), (False, 0)])
+def test_dates_auto_date_and_adopt(make_session, dp, children):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home, mid, left = shot("home"), shot("dates/home_mid"), shot("dates/home_left")
+    fam, res, adopt, use = (shot(f"dates/{n}") for n in ("family", "results", "adopt", "use_item"))
+    st = {"kids": children}
+    done: list[str] = []
+
+    def on_swipe(d):
+        x1, _, x2, _ = d.swipes[-1][:4]
+        if x2 > x1:
+            d.show(left if d.screens[0] is mid else mid if d.screens[0] is home else d.screens[0])
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        assert not (cur is adopt and x > 600 and abs(y - 1617) < 40), "never Go Educate"
+        assert not (cur is use and abs(y - 1250) < 60), "never Use"
+        if cur is left and abs(x - 500) < 70 and abs(y - 1377) < 30:
+            d.show(fam)
+        elif cur is fam and abs(x - 875) < 90 and abs(y - 1712) < 30:
+            done.append("date")
+            d.show(res if dp else use)
+        elif cur is use and abs(x - 975) < 40 and abs(y - 578) < 40:
+            d.show(fam)
+        elif cur is res and (x, y) == (540, 1560):
+            d.show(adopt if st["kids"] else fam)
+        elif cur is adopt and abs(x - 295) < 60 and abs(y - 1617) < 30:
+            done.append("ok")
+            st["kids"] -= 1
+            d.show(adopt if st["kids"] else fam)
+        elif y > 1780:
+            d.show(home)
+
+    d = Game(home, on_tap=on_tap, on_swipe=on_swipe)
+    load_actions()["dates"].run(make_session(d))
+    assert done == ["date"] + ["ok"] * children
+    assert d.screens[0] is home

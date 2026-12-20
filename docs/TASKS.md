@@ -49,7 +49,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 ## Home
 | Task | What | Status |
 |------|------|--------|
-| Dates | auto date once; kids can trigger a series of popups | ⬜ |
+| Dates | leftmost Home view > Family: Auto Date ticked, Auto Date (all DP at once), tap the results away, red OK on every Adopt Child (never Go Educate); with 0 DP the Use Item (Succubus Tonic) is closed, never Use (`dates`) | 🧪 |
 | Tasks | claim task rewards / daily quest completions | ⬜ |
 | Mails | claim mail rewards | ⬜ |
 | Profile | claim the daily gem reward from profile rank | ⬜ |

@@ -1,0 +1,27 @@
+# Home > Family: Auto Date once. Starts and ends on the Home tab.
+# - Family is in the leftmost Home view (drag right from the deck; a drag from the screen center
+#   doesn't always move the view).
+# - Auto Date ticked (bottom left), then the round Auto Date button (bottom right): every DP is
+#   used at once and a "Total Dates: N" list shows; tapped away below the list.
+# - A date can find a homeless child when the School has free slots: "Adopt Child", one per
+#   child (0-5): red OK each time, never Go Educate (that leads to the School).
+# - With 0 DP the button opens "Use Item" (Succubus Tonic): closed with X, never Use.
+# Reference shots: screenshots/dates/.
+label = "Dates"
+steps = [
+  "tab home",
+  "sleep 2",
+  "until dates/family_label: swipe right 300 1150",
+  "tap dates/family_label",
+  "wait dates/title",
+  "sleep 2",
+  "unless dates/auto_on: tap 145 1710",
+  "wait dates/auto_on",
+  "tap dates/auto_date",
+  "sleep 3",
+  "wait dates/results_title dates/use_item",
+  "if dates/use_item: tap go_home/close",
+  "sleep 2",
+  "until dates/title: tap? dates/adopt_ok 4 else 540 1560",
+  "tab home",
+]
