@@ -60,6 +60,8 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Task | What | Status |
 |------|------|--------|
 | Shop Bundles | Home sidebar > Shop > Bundles (switched to if it opens on Item Shop): every tab along the top (first 5, 2 drags of 2, last 5), green Free in the top pack claimed; gem prices never pressed, a Bundles buy dialog is cancelled (`shop_bundles`) | 🧪 |
+| Item Shop | Drakenberg > Trading Post > Shop, Switch Shop between shops: Trading Post ores for 75; Drakenberg ores for 2000 (top, by name) then 4500; Banquet Fame Card + Stamina Potion; MAX + Buy, X if it can't be bought (`item_shop`) | 🧪 |
+| Fishing Pearl | same shop, Fishing Shop: the Pearl for 200 gems only (never the 1000 one); its own action so an account can skip it (`fishing_pearl`) | 🧪 |
 
 ## To consider (not planned)
 Ideas we decided to leave out for now; revisit only if they turn out to serve a goal of the tool.

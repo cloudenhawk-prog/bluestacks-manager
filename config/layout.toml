@@ -87,6 +87,13 @@ storage = [990, 1850]
 "artifacts/reforge" = [620, 1580, 420, 160]
 # Bundles shop: Free in the top pack only (a claimed pack drops to the bottom, grey)
 "shop_bundles/free" = [700, 600, 330, 170]
+# Item shops: ore names only in the top two rows (their price is 325 px below, inside the grid)
+"item_shop/name_bravery" = [60, 440, 960, 560]
+"item_shop/name_wisdom" = [60, 440, 960, 560]
+"item_shop/name_hope" = [60, 440, 960, 560]
+# Item shops: an item icon only where its price (182 px below) is still inside the grid
+"item_shop/stamina_potion" = [60, 440, 960, 1060]
+"item_shop/fame_card" = [60, 440, 960, 1060]
 # School pupil slots (bottom row), one region each
 "school/empty_1" = [47, 1480, 200, 250]
 "school/locked_1" = [47, 1480, 200, 250]

@@ -1382,3 +1382,71 @@ def test_shop_bundles_claims_free_on_every_tab(make_session, opens_on_item_shop)
     assert done == ["free"]
     assert st["seen"] == set(range(len(tabs)))
     assert d.screens[0] is home
+
+
+# -- Drakenberg > Trading Post > Shop: item shops (screenshots/item_shop/) ----------------
+
+
+def item_shop_game(fresh: bool, pearl: bool = True):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left, tp = shot("drakenberg/left"), shot("trading_post/main")
+    i = {n: shot(f"item_shop/{n}") for n in (
+        "tp_shop", "tp_after1", "tp_done", "buy_dialog", "bought_rewards", "switch_menu", "switch_menu_scrolled",
+        "drakenberg_done", "banquet_done", "fishing_shop", "fishing_done", "pearl_dialog")}
+    st = {"shop": i["tp_done"], "buys": []}
+    after = {id(i["tp_shop"]): i["tp_after1"], id(i["tp_after1"]): i["tp_done"], id(i["fishing_shop"]): i["fishing_done"]}
+    if fresh:
+        st["shop"] = i["tp_shop"]
+
+    def on_swipe(d):
+        x1, y1, x2, y2 = d.swipes[-1][:4]
+        if d.screens[0] is i["switch_menu"] and y2 < y1:
+            d.show(i["switch_menu_scrolled"])
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=30: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        if cur is left and y < 1700:
+            d.show(tp)
+        elif cur is tp and near(220, 930, 80):
+            d.show(st["shop"])
+        elif cur is tp and x < 150 and y > 1780:
+            d.show(left)
+        elif cur is st["shop"] and near(935, 1745, 90, 50):
+            d.show(i["switch_menu"])
+        elif cur is i["switch_menu"] or cur is i["switch_menu_scrolled"]:
+            target = {(664, False): "drakenberg_done", (1038, False): "tp_done", (1164, False): "banquet_done",
+                      (1194, True): "fishing_shop" if pearl else "fishing_done", (819, True): "banquet_done"}
+            for (ty, scrolled), name in target.items():
+                if near(537, ty, 200, 30) and (cur is i["switch_menu_scrolled"]) == scrolled:
+                    st["shop"] = i[name] if not (name == "tp_done" and fresh and not st["buys"]) else i["tp_shop"]
+                    d.show(st["shop"])
+        elif cur is st["shop"] and id(cur) in after and 760 < y < 1320 and x > 100:
+            d.show(i["pearl_dialog"] if cur is i["fishing_shop"] else i["buy_dialog"])
+            st["from"] = cur
+        elif (cur is i["buy_dialog"] or cur is i["pearl_dialog"]) and near(540, 1251, 150, 40):
+            st["buys"].append("pearl" if cur is i["pearl_dialog"] else "tp")
+            st["shop"] = after[id(st["from"])]
+            d.show(i["bought_rewards"])
+        elif cur is i["bought_rewards"] and near(540, 1168, 150):
+            d.show(st["shop"])
+        elif near(975, 297, 50, 40) and cur is st["shop"]:
+            d.show(tp)
+
+    return Game(left, on_tap=on_tap, on_swipe=on_swipe), st, left
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_item_shop_buys_ores_and_banquet_items(make_session, fresh):
+    d, st, left = item_shop_game(fresh)
+    load_actions()["item_shop"].run(make_session(d))
+    assert st["buys"] == (["tp", "tp"] if fresh else [])
+    assert d.screens[0] is left
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_fishing_pearl_buys_the_200_gem_pearl(make_session, fresh):
+    d, st, left = item_shop_game(False, pearl=fresh)
+    load_actions()["fishing_pearl"].run(make_session(d))
+    assert st["buys"] == (["pearl"] if fresh else [])
+    assert d.screens[0] is left

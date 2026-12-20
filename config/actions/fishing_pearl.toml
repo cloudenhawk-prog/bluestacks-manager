@@ -1,0 +1,28 @@
+# Drakenberg > Trading Post > Shop > Switch Shop > Fishing Shop: the Pearl for 200 gems (-90%), once
+# a day. Never the Pearl for 1000 or anything else (only the 200 gem price is matched). Its own
+# action so an account that doesn't want it simply leaves it out. Starts and ends on Drakenberg.
+label = "Fishing Pearl (200 gems)"
+steps = [
+  "tab drakenberg",
+  "sleep 3",
+  "until trading_post/label: swipe right",
+  "tap trading_post/label",
+  "wait trading_post/title",
+  "sleep 2",
+  "tap item_shop/shop_label",
+  "wait item_shop/switch",
+  "sleep 2",
+  "until item_shop/menu_title: tap item_shop/switch; sleep 2",
+  "sleep 1",
+  "until item_shop/entry_fishing: drag up 400 540 1200",
+  "sleep 1",
+  "tap item_shop/entry_fishing",
+  "wait item_shop/fishing_title",
+  "sleep 2",
+  "if item_shop/price_200_gems: tap item_shop/price_200_gems; sleep 2",
+  "if item_shop/buy_title: tap item_shop/max; sleep 1; tap item_shop/buy; sleep 3; tap? go_home/dismiss 4; sleep 1",
+  "if item_shop/buy_title: tap 975 592; sleep 1",
+  "tap 975 297",
+  "sleep 2",
+  "tab drakenberg",
+]
