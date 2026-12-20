@@ -23,7 +23,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Guild | Basic Donation (1000 gold) 4×, never the gem rows; closes the optional entry notice. Not in a guild: different page, not handled yet | 🧪 |
 | Golemore Mine | Auto through all attempts (Quick Clear needs 15 clears), then 5 Guild Assistance attacks (fellow 5th→1st, greyed skipped). Not in a guild: untested | 🧪 |
 | Archdemon Temple Challenge | every open portrait once (locked "starts after" ones skipped): Challenge, fill an empty team with the first 6 of the recommended type, Deploy, Skip; then Tasks > Weekly: turn in every green gift | 🧪 |
-| Banquet | attend 1 banquet: top-left of the list, Quick Seat with Gift Money (top row only) | 🧪 |
+| Banquet | attend banquets until the free seats are used (4 by default, 5 or 7 on some accounts: 7 attempts): top-left of the list, Quick Seat with Gift Money (top row only); once used up the paid "Choose A Gift" is closed with its X | 🧪 |
 
 ## Stage
 | Task | What | Status |
@@ -44,7 +44,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Museum | claim daily earnings | ⬜ |
 | Farmstead | tap the farmstead (on its blue scarecrow, leftmost view) twice: the daily quest | 🧪 |
 | Building upgrade | Inn (leftmost view): Quick x1, Hire 6× (5 needed, 1 spare), back arrow | 🧪 |
-| Fish | claim idle bait, bulk fishing twice (a level-up can leave some unused) | ⬜ |
+| Fish | Village > Mini Games > Fish > Cast: switch to the Net, tick x100, press Net until it opens "Source" (no bait left); OK on Congratulations and on Fishing Level Upgraded (a level-up cuts the bulk short). Built on Recoil. Idle bait on the dock not claimed yet (`fish`) | 🧪 |
 
 ## Home
 | Task | What | Status |

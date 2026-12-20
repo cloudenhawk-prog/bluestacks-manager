@@ -1,0 +1,34 @@
+# Village > Mini Games > Fish (card 4: second row, right) > Cast: bulk-fish with the Net until the
+# bait runs out. Starts and ends on the Village tab. Reference shots: screenshots/fish/.
+# - Cast (bottom right) goes from the Fish location to the water. There the gear button shows
+#   "Net" (Net) or "Fish" (Rod); Switch Gear flips between them. With the Net the tickbox under it
+#   is "x100" (with the Rod it's Quick Reel In, elsewhere): switch to the Net first, then tick x100.
+# - One Net press fishes with up to 100 bait and shows a "Congratulations" list (OK). A fishing
+#   level-up cuts the bulk short (31 of 76 used) and shows "Fishing Level Upgraded" (OK) after it,
+#   so Net is pressed again until it opens "Source" instead: the bait's info box when there is no
+#   bait left (only its X is pressed, never the Fishing Tasks arrow).
+# - The Switch Bait choice is left as it is.
+label = "Fish"
+steps = [
+  "tab village",
+  "sleep 2",
+  "tap mini_games/icon",
+  "wait mini_games/title",
+  "wait fish/card",
+  "tap 788 1336",                            # Fish card > Go
+  "wait fish/cast",
+  "sleep 2",
+  "tap fish/cast",
+  "wait fish/net_label fish/fish_label",
+  "sleep 1",
+  "unless fish/net_label: tap 988 1245",     # Switch Gear
+  "wait fish/net_label",
+  "sleep 1",
+  "unless fish/x100_on: tap 730 1696",
+  "wait fish/x100_on",
+  "sleep 1",
+  "until fish/source_title: tap 850 1500; sleep 3; tap? fish/ok 15; sleep 2; tap? fish/ok 4; sleep 2",
+  "tap fish/source_close",
+  "sleep 2",
+  "tab village",
+]

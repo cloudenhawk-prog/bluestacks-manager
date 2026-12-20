@@ -94,6 +94,9 @@ storage = [990, 1850]
 # Item shops: an item icon only where its price (182 px below) is still inside the grid
 "item_shop/stamina_potion" = [60, 440, 960, 1060]
 "item_shop/fame_card" = [60, 440, 960, 1060]
+# Fish (Net mode): the x100 tickbox under the Net button (Rod mode has Quick Reel In lower left).
+"fish/x100_on" = [680, 1645, 110, 105]
+"fish/x100_off" = [680, 1645, 110, 105]
 # School pupil slots (bottom row), one region each
 "school/empty_1" = [47, 1480, 200, 250]
 "school/locked_1" = [47, 1480, 200, 250]
