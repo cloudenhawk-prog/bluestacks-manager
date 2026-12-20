@@ -17,7 +17,7 @@ steps = [
   "sleep 2",
   "until farmstead/label: swipe right",
   "until union_hall/label: drag left 400",
-  "sleep 1",
+  "sleep 3",  # the map glides on for a moment after a drag
   "tap union_hall/label",
   "wait union_hall/title",
   "sleep 2",

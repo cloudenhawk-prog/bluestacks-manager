@@ -20,7 +20,7 @@ steps = [
   "sleep 2",
   "until farmstead/label: swipe right",
   "until school/label: drag left 400",
-  "sleep 1",
+  "sleep 3",  # the map glides on for a moment after a drag
   "tap school/label",
   "wait school/title",
   "sleep 2",

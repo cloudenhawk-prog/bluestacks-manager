@@ -1,0 +1,29 @@
+# Village > Field Trip: one Field Trip press (daily quest). Starts and ends on the Village tab.
+# - Getting there: like the School (400 px drags from the leftmost Village view); Field Trip is the
+#   covered wagon right of / below Union Hall, partly under its roof. The map keeps gliding for a
+#   moment after a drag, so it waits 3 s before tapping 40 px under the label (6/6 on Fire; the
+#   label center itself opened Union Hall once). If another screen opens, it goes back and retries
+#   once.
+# - Auto (bottom right) on, then the carriage "Field Trip" button: with Auto it runs 10 trips at
+#   once (gold cost rises with each trip of the day) and shows a Congratulations list: green OK.
+# Reference shots: screenshots/field_trip/.
+label = "Field Trip"
+steps = [
+  "tab village",
+  "sleep 2",
+  "until farmstead/label: swipe right",
+  "until field_trip/label: drag left 400",
+  "sleep 3",
+  "tap field_trip/label",
+  "wait field_trip/title union_hall/title school/title mini_games/title",
+  "unless field_trip/title: tab village; until farmstead/label: swipe right; until field_trip/label: drag left 400; sleep 3; tap field_trip/label; wait field_trip/title",
+  "sleep 2",
+  "unless field_trip/auto_on: tap 823 1690",
+  "wait field_trip/auto_on",
+  "tap field_trip/go",
+  "wait field_trip/ok 30",
+  "sleep 1",
+  "tap field_trip/ok",
+  "wait field_trip/title",
+  "tab village",
+]

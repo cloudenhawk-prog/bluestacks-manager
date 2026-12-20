@@ -38,7 +38,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Apothecary | Details > Quick Idle only while "Free" (Claim only with "First daily attempt is free"), OK; Restock > OK | 🧪 |
 | School | one drag from the leftmost Village view; Quick Name, Educate with Auto Educate on the free EP (Restore EP popup closed, never Focus Candy), Graduate ready pupils one by one with green OK (never Unite or Go). TODO: test Quick Graduate on a level 25+ account (`school`) | 🧪 |
 | Union Hall | next to the School; each green Union (topmost; list scrolled): Set Minimum Earnings on, Cross-Server Request, Post. Never Union on other players' graduates. NOTE: a match by another player pops up out of the blue and is not handled yet: run this last in the daily routine (`union_hall`) | 🧪 |
-| Field Trip | trigger once (daily quest) | ⬜ |
+| Field Trip | wagon next to Union Hall (overlaps it: 3 s settle after the drag, tap 40 px under the label, one retry); Auto on, one Field Trip press (10 trips), OK (`field_trip`) | 🧪 |
 | Familiar | Mini Games > Familiar: Dispatch Confirm (back, never Cancel), Tower Earnings Claim, Explore Full-Auto Start (runs on its own), daily "Explore 5 times" quest when it shows the green check (`familiar`) | 🧪 |
 | Treasure Hunt | Quick Auto Sweep as often as possible (usually 1–2), use all bombs first, claim daily reward | ⬜ |
 | Museum | claim daily earnings | ⬜ |

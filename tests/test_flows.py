@@ -1047,3 +1047,39 @@ def test_union_hall_starts_cross_server_searches(make_session, available):
     load_actions()["union_hall"].run(make_session(d))
     assert len(posted) == available
     assert d.screens[0] is left
+
+
+# -- Village > Field Trip (screenshots/field_trip/) -------------------------------------
+
+
+@pytest.mark.parametrize("misclick", [False, True])
+def test_field_trip_runs_once(make_session, misclick):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    left, v = shot("village/left"), shot("school/village_union")
+    main, rewards, after = shot("field_trip/main"), shot("field_trip/rewards"), shot("field_trip/main_after")
+    union = shot("union_hall/list")
+    st = {"miss": misclick}
+    trips: list[str] = []
+
+    def on_swipe(d):
+        x1, _, x2, _ = d.swipes[-1][:4]
+        if d.screens[0] is left and x2 < x1:
+            d.show(v)
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        if cur is v and abs(x - 917) < 60 and abs(y - 1415) < 40:
+            d.show(union if st["miss"] else main)
+            st["miss"] = False
+        elif (cur is main or cur is after) and abs(x - 880) < 120 and abs(y - 1572) < 40:
+            trips.append("trip")
+            d.show(rewards)
+        elif cur is rewards and abs(x - 540) < 60 and abs(y - 1710) < 30:
+            d.show(after)
+        elif y > 1780:
+            d.show(left)
+
+    d = Game(shot("home"), on_tap=on_tap, on_swipe=on_swipe)
+    load_actions()["field_trip"].run(make_session(d))
+    assert trips == ["trip"]
+    assert d.screens[0] is left
