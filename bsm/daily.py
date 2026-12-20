@@ -114,6 +114,9 @@ def run_daily(s: Session, choices: dict[str, bool], progress: Progress | None = 
         if not choices.get(f, f not in plan.opt_in):
             results[f].status = SKIPPED
             tell(f, SKIPPED)
+    # Banquet reads the goblets on the way; only kept when Account Stats is ticked.
+    s.record_stats = results["account_stats"].status != SKIPPED if "account_stats" in results else False
+    s.recorded = set()
 
     def run_flow(name: str, steps: list[str]) -> bool:
         r = results[name]

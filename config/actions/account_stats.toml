@@ -1,0 +1,16 @@
+# Home: record the account's Level (Profile, the green badge left of the title) and Gems (top
+# right, as shown: 42.67K). Goblets are recorded by the Banquet flow from its gift dialog.
+# Values go to stats/<account>.json, each overwritten by its newest reading (bsm/stats.py: Windows
+# OCR). Nothing is pressed but the profile picture. Starts and ends on Home.
+# Shots: screenshots/profile/profile.png (level row, gems).
+label = "Account Stats"
+steps = [
+  "tab home",
+  "sleep 2",
+  "record gems 815 10 200 55",
+  "tap 90 90",
+  "wait profile/title",
+  "sleep 2",
+  "record level 310 1240 460 70",
+  "tab home",
+]

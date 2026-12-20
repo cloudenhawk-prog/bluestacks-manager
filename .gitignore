@@ -13,3 +13,4 @@ failures/
 # Daily Check-In: run logs and failure reports, and the ticks per instance
 runs/
 .bsm-daily.json
+stats/

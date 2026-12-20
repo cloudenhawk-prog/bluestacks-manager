@@ -41,7 +41,7 @@ flows = ["mails", "profile", "dates", "family_gift", "artifacts", "shop_bundles"
 
 [[group]]
 name = "Last"
-flows = ["union_hall", "tasks"]
+flows = ["union_hall", "tasks", "account_stats"]
 
 [opt_in]
 fishing_pearl = "Spends 200 gems"

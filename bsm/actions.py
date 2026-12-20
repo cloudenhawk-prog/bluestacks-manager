@@ -237,6 +237,32 @@ def back(args: list[str]) -> Step:
     return step
 
 
+def record(args: list[str]) -> Step:
+    """record NAME X Y W H: read the number in that screen area (OCR) into the account's stats
+    file. Only when the session records stats (Daily Check-In: the Account Stats tick)."""
+    if len(args) != 5:
+        raise ValueError("expects a name and an area: NAME X Y W H")
+    name = args[0]
+    x, y, w, h = numbers(args[1:], 4)
+
+    def step(s: Session) -> None:
+        recorded = s.__dict__.setdefault("recorded", set())
+        if not getattr(s, "record_stats", True) or name in recorded:
+            return  # off, or already read in this run (a repeated dialog)
+        recorded.add(name)
+        from bsm import stats
+        lines = stats.ocr(s.capture()[y:y + h, x:x + w])
+        text = " ".join(lines)
+        value = stats.number(text)
+        if value is None:
+            s.log(f"  ({name}: no number read from {text!r})")
+            return
+        stats.save(s.account.name, name, value, text)
+        s.log(f"  {name} = {value}  (read {text!r})")
+
+    return step
+
+
 def swipe(args: list[str]) -> Step:
     if not args or args[0] not in DIRECTIONS:
         raise ValueError(f"expects a direction ({', '.join(DIRECTIONS)}), optionally followed by X Y")
@@ -352,6 +378,7 @@ WORDS: dict[str, Callable[[list[str]], Step]] = {
     "home": home,
     "tab": tab,
     "sleep": sleep,
+    "record": record,
 }
 LOOPS: dict[str, Callable[[list[str], Step], Step]] = {
     "repeat": repeat,

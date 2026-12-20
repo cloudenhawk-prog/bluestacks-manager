@@ -137,6 +137,7 @@ def make_session():
     def make(device: FakeDevice) -> Session:
         s = Session(ACCOUNT)
         s.device = device
+        s.record_stats = False  # no OCR in replays (tests/test_stats.py covers it)
         return s
 
     return make

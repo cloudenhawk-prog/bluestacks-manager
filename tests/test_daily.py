@@ -145,7 +145,8 @@ def test_stop_by_user_marks_the_rest_not_run(setup):
 
 def test_the_real_plan_loads_and_lists_every_daily_flow():
     plan = daily.load_plan()
-    assert plan.flows[-2:] == ["union_hall", "tasks"], "Union Hall right before Tasks, Tasks last"
+    assert plan.flows[-3:] == ["union_hall", "tasks", "account_stats"], \
+        "Union Hall right before Tasks; then only the stats are read"
     assert set(plan.opt_in) == {"fishing_pearl", "fish"}
     assert plan.flows.index("banquet") < plan.flows.index("item_shop_banquet"), "banquet coins first"
     assert {"item_shop_trading_post", "item_shop_drakenberg", "item_shop_banquet", "shop_bundles"} <= plan.best_effort

@@ -4,6 +4,7 @@ import queue
 import sys
 import threading
 import time
+from datetime import datetime
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import font, messagebox, simpledialog, ttk
@@ -44,6 +45,26 @@ def save_ui_state(**values) -> None:
 
 Job = Callable[[Session], object]
 
+
+
+def stats_line(account: str) -> str:
+    """' · Lv 24 · 62.35K gems · goblets 34/4 (Dec 20 23:22)' from stats/<account>.json, or ''."""
+    from bsm import stats
+    data = stats.load(account)
+    if not data:
+        return ""
+    parts = []
+    if "level" in data:
+        parts.append(f"Lv {data['level']['value']}")
+    if "gems" in data:
+        parts.append(f"{data['gems']['text']} gems")
+    if "goblets_premium" in data or "goblets_deluxe" in data:
+        purple = data.get("goblets_premium", {}).get("value", "?")
+        gold = data.get("goblets_deluxe", {}).get("value", "?")
+        parts.append(f"goblets {purple} purple / {gold} gold")
+    newest = max(v["at"] for v in data.values())
+    when = datetime.fromisoformat(newest).strftime("%b %d %H:%M")
+    return " · " + " · ".join(parts) + f"  ({when})"
 
 class QueueWriter:
     """Sends print() output from worker threads to the UI log."""
@@ -584,7 +605,7 @@ class App(tk.Tk):
 
     def update_details(self) -> None:
         a = self.current_account()
-        self.details.configure(text=f"{a.instance} · {a.device}")
+        self.details.configure(text=f"{a.instance} · {a.device}{stats_line(a.name)}")
 
     def account_changed(self) -> None:
         save_ui_state(account=self.account_var.get())
@@ -687,6 +708,7 @@ class App(tk.Tk):
                 runs = sorted(RUNS.glob(f"*_{payload}"))
                 self.last_run = runs[-1] if runs else None
             elif kind == "done":
+                self.update_details()  # a run may have recorded new stats
                 took = time.monotonic() - self.started
                 self.running = ""
                 self.set_busy(False, f"Idle · last run took {took // 60:.0f}m {took % 60:02.0f}s")
