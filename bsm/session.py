@@ -18,6 +18,7 @@ T = TypeVar("T")
 
 DIRECTIONS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 HISTORY = 80  # log lines kept for failure reports
+RECENT = 4  # last screenshots kept for failure reports (Daily Check-In saves them)
 
 
 def view_moved(before: np.ndarray, after: np.ndarray, min_shift: float) -> bool:
@@ -59,15 +60,24 @@ class Session:
         self.where: list[str] = []  # routine > action > step, for failure reports
         self.waiting: tuple[str, ...] = ()  # template ids the current wait looks for
         self.level = 0  # how far matching is loosened right now (0 = normal)
+        self.recent: deque[tuple[str, np.ndarray]] = deque(maxlen=RECENT)  # (time, frame)
+        self.deadline: float | None = None  # monotonic time a flow must be done by (Daily Check-In)
+        self.reports: Path | None = None  # folder for failure reports; None = failures/
+        self.sinks: list[Callable[[str], None]] = []  # extra log receivers (the run log file)
 
     # -- basics ---------------------------------------------------------
 
     def log(self, message: str) -> None:
         line = f"{datetime.now():%H:%M:%S} [{self.account.name}] {message}"
         self.history.append(line)
+        for sink in self.sinks:
+            sink(line)
         print(line, flush=True)
 
     def sleep(self, seconds: float) -> None:
+        if self.deadline is not None and time.monotonic() > self.deadline:
+            self.deadline = None  # once: the report and recovery after this may sleep too
+            self.fail("Took too long (stuck?)")
         if self.cancel.wait(seconds):
             raise Cancelled("Stopped by user")
 
@@ -155,6 +165,7 @@ class Session:
 
     def capture(self) -> np.ndarray:
         self.frame = self.device.screenshot()
+        self.recent.append((f"{datetime.now():%H%M%S}", self.frame))
         return self.frame
 
     def match(self, template_id: str, region: vision.Region | None = None) -> vision.Match:
@@ -301,10 +312,11 @@ class Session:
     def write_report(self, message: str, details: str = "") -> Path:
         """failures/<time>.txt (+ .png of the screen): what failed, where, and how
         every template scored on the last screenshot."""
+        folder = self.reports or FAILURES
         stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
-        FAILURES.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         for n in range(1, 1000):  # several failures in one second must not overwrite each other
-            if not (FAILURES / f"{stamp}.txt").exists():
+            if not (folder / f"{stamp}.txt").exists():
                 break
             stamp = f"{stamp.split('_')[0]}_{n}"
         a, cfg = self.account, self.settings
@@ -318,7 +330,7 @@ class Session:
             f"loosened {self.level}/{int(cfg.relax['steps'])} at the end",
         ]
         if self.frame is not None:
-            png = FAILURES / f"{stamp}.png"
+            png = folder / f"{stamp}.png"
             cv2.imwrite(str(png), self.frame)
             height, width = self.frame.shape[:2]
             lines.append(f"Screen:   {png.name} ({width}x{height})")
@@ -331,6 +343,8 @@ class Session:
         lines += ["", f"Last {len(self.history)} log lines:", *self.history]
         if details:
             lines += ["", details]
-        path = FAILURES / f"{stamp}.txt"
+        for when, frame in list(self.recent)[:-1]:  # the screens before the last one
+            cv2.imwrite(str(folder / f"{stamp}-before-{when}.jpg"), frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        path = folder / f"{stamp}.txt"
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return path

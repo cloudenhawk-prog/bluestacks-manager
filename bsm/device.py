@@ -15,6 +15,7 @@ class Device:
     def __init__(self, account: Account, settings: Settings):
         self.serial = account.device
         self.instance = account.instance
+        self.title = account.name  # BlueStacks window title = the instance's display name
         self.settings = settings
 
     def _run(self, *args: str, check: bool = False) -> subprocess.CompletedProcess:
@@ -53,6 +54,28 @@ class Device:
             except OSError:
                 continue
         raise RuntimeError(f"Couldn't start BlueStacks: {args}")
+
+    def stop_instance(self) -> bool:
+        """Close this instance's BlueStacks window (process HD-Player titled with its name).
+        Only that one: other instances keep running. False if none was found or it refused."""
+        title = self.title.replace("'", "''")
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             f"$p = Get-Process HD-Player -ErrorAction SilentlyContinue | Where-Object {{ $_.MainWindowTitle -eq '{title}' }}; "
+             "if (-not $p) { 'none' } else { $p | Stop-Process -Force -ErrorAction Stop; 'stopped' }"],
+            capture_output=True, text=True, creationflags=NO_WINDOW,
+        )
+        return result.returncode == 0 and result.stdout.strip() == "stopped"
+
+    def is_running_instance(self) -> bool:
+        """Is this instance's BlueStacks window open?"""
+        title = self.title.replace("'", "''")
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             f"@(Get-Process HD-Player -ErrorAction SilentlyContinue | Where-Object {{ $_.MainWindowTitle -eq '{title}' }}).Count"],
+            capture_output=True, text=True, creationflags=NO_WINDOW,
+        )
+        return result.stdout.strip() not in ("", "0")
 
     def is_connected(self) -> bool:
         self._run("connect", self.serial)

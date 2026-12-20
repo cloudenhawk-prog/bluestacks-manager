@@ -14,6 +14,8 @@ def main() -> None:
     parser.add_argument("--account", help="Account name from accounts.json, or 'all'")
     parser.add_argument("--routine", help="Routine name (file name in config/routines/)")
     parser.add_argument("--run", help="Run a single action (config/actions/ or built-in) or tool instead")
+    parser.add_argument("--daily", action="store_true",
+                        help="Run Daily Check-In (config/daily.toml) with the ticks saved in the panel")
     args = parser.parse_args()
 
     if not args.account:
@@ -21,8 +23,8 @@ def main() -> None:
 
         App().mainloop()
         return
-    if bool(args.routine) == bool(args.run):
-        parser.error("pass either --routine or --run")
+    if [bool(args.routine), bool(args.run), args.daily].count(True) != 1:
+        parser.error("pass one of --routine, --run or --daily")
 
     routines = load_routines()
     actions = {**{name: a.run for name, a in load_actions().items()}, **TOOLS}
@@ -37,7 +39,15 @@ def main() -> None:
     if not accounts:
         parser.error(f"Unknown account: {args.account}")
 
-    if args.run:
+    if args.daily:
+        from .daily import DONE, SKIPPED, load_choices, load_plan, run_daily
+
+        plan = load_plan()
+
+        def action(s):
+            results = run_daily(s, load_choices(s.account.name, plan), plan=plan)
+            return all(r.status in (DONE, SKIPPED) for r in results)
+    elif args.run:
         action = actions[args.run]
     else:
         routine = routines[args.routine]

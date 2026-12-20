@@ -9,3 +9,7 @@ __pycache__/
 screenshots/[0-9]*.png
 failures/
 .bsm-ui.json
+
+# Daily Check-In: run logs and failure reports, and the ticks per instance
+runs/
+.bsm-daily.json

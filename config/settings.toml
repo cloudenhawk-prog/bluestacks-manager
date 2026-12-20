@@ -45,3 +45,8 @@ distance = 800  # px per drag
 duration = 500  # ms per drag; slow, so the list doesn't keep flinging
 max = 10        # drags before giving up
 still = 6       # px the view must shift to count as moving (idle animations don't count)
+
+[daily]
+# Daily Check-In: a flow still running after this many minutes counts as stuck: it's marked
+# failed, the instance is rebooted and the next flow runs.
+flow_minutes = 10
