@@ -69,6 +69,16 @@ class Device:
     def is_running(self, package: str) -> bool:
         return self._run("-s", self.serial, "shell", "pidof", package).returncode == 0
 
+    def foreground_package(self) -> str | None:
+        """Package of the app on screen (resumed activity), if any."""
+        result = self._run("-s", self.serial, "shell", "dumpsys", "activity", "activities")
+        for line in result.stdout.decode(errors="replace").splitlines():
+            if "mResumedActivity" in line or "topResumedActivity" in line:
+                for word in line.split():
+                    if "/" in word:
+                        return word.split("/")[0]
+        return None
+
     def stop_app(self, package: str) -> None:
         self.adb("shell", "am", "force-stop", package)
 

@@ -75,6 +75,16 @@ def launch(s: Session) -> None:
     s.log("Launching game...")
     s.device.launch_app(s.settings.package)
     s.wait_until(lambda: s.device.is_running(s.settings.package), "game process")
+    # Right after boot BlueStacks may open its App Center on top of the game: launch again
+    # until the game is the app in front.
+    def in_front() -> bool:
+        if s.device.foreground_package() == s.settings.package:
+            return True
+        s.device.launch_app(s.settings.package)
+        s.sleep(3)
+        return s.device.foreground_package() == s.settings.package
+
+    s.wait_until(in_front, "game in front")
 
 
 @step
