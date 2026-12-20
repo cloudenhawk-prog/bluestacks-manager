@@ -59,7 +59,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 ## Other
 | Task | What | Status |
 |------|------|--------|
-| Shop | daily shop purchases (which ones: ❓) | ⬜ |
+| Shop Bundles | Home sidebar > Shop > Bundles (switched to if it opens on Item Shop): every tab along the top (first 5, 2 drags of 2, last 5), green Free in the top pack claimed; gem prices never pressed, a Bundles buy dialog is cancelled (`shop_bundles`) | 🧪 |
 
 ## To consider (not planned)
 Ideas we decided to leave out for now; revisit only if they turn out to serve a goal of the tool.

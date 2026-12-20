@@ -85,6 +85,8 @@ storage = [990, 1850]
 "family_gift/universal" = [0, 960, 1080, 460]
 # Artifact Reforge: the right button only (Advanced, left, uses items)
 "artifacts/reforge" = [620, 1580, 420, 160]
+# Bundles shop: Free in the top pack only (a claimed pack drops to the bottom, grey)
+"shop_bundles/free" = [700, 600, 330, 170]
 # School pupil slots (bottom row), one region each
 "school/empty_1" = [47, 1480, 200, 250]
 "school/locked_1" = [47, 1480, 200, 250]

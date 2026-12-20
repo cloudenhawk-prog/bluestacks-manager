@@ -1333,3 +1333,52 @@ def test_profile_claims_rank_reward(make_session, unclaimed):
     load_actions()["profile"].run(make_session(d))
     assert done == (["chest"] if unclaimed else [])
     assert d.screens[0] is home
+
+
+# -- Shop > Bundles (screenshots/shop_bundles/) -------------------------------------------
+
+
+@pytest.mark.parametrize("opens_on_item_shop", [False, True])
+def test_shop_bundles_claims_free_on_every_tab(make_session, opens_on_item_shop):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home = shot("mails/home")
+    b = {n: shot(f"shop_bundles/{n}") for n in ("rewards", "tab3_claimed", "opens_item_shop", "paid_dialog")}
+    # the 8 tabs of 2026-12-20; tab 2 (Lucky Bubble) has the only Free
+    tabs = [shot(f"shop_bundles/tabs/start_{i}") for i in range(1, 6)] + [
+        shot(f"shop_bundles/tabs/end_{i}") for i in (3, 2, 1)]
+    st = {"off": 0, "tab": 0, "seen": set()}
+    done: list[str] = []
+    max_off = 116 + 7 * 190 - 965
+
+    def on_swipe(d):
+        x1, y1, x2, _ = d.swipes[-1][:4]
+        if abs(y1 - 213) < 40:
+            st["off"] = min(max_off, max(0, st["off"] + (x1 - x2)))
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=30: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        if cur is home and near(980, 1560, 60, 60):
+            d.show(b["opens_item_shop"] if opens_on_item_shop else tabs[0])
+        elif cur is b["opens_item_shop"] and near(815, 1880, 80, 50):
+            d.show(tabs[0])
+        elif y == 213 and cur is not b["opens_item_shop"]:
+            k = round((x - 116 + st["off"]) / 190)
+            if 0 <= k < len(tabs) and abs(x - (116 + 190 * k - st["off"])) < 85:
+                st["tab"] = k
+                st["seen"].add(k)
+                d.show(b["tab3_claimed"] if k == 2 and "free" in done else tabs[k])
+        elif near(853, 681, 120, 40) and cur is not b["rewards"]:
+            assert cur is tabs[2], "pressed a priced pack"
+            done.append("free")
+            d.show(b["rewards"])
+        elif cur is b["rewards"] and near(540, 1168, 150):
+            d.show(b["tab3_claimed"])
+        elif y > 1780 and x < 150:
+            d.show(home)
+
+    d = Game(home, on_tap=on_tap, on_swipe=on_swipe)
+    load_actions()["shop_bundles"].run(make_session(d))
+    assert done == ["free"]
+    assert st["seen"] == set(range(len(tabs)))
+    assert d.screens[0] is home
