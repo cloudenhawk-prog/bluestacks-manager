@@ -238,13 +238,15 @@ class Session:
         self.tap(*m.center)
         return m
 
-    def drag(self, direction: str, distance: int | None = None) -> None:
-        """One drag from the center in a direction (the way the finger moves), then settle."""
+    def drag(self, direction: str, distance: int | None = None,
+             start: tuple[int, int] | None = None) -> None:
+        """One drag in a direction (the way the finger moves) from start (default: the
+        center), then settle."""
         dx, dy = DIRECTIONS[direction]
         cfg = self.settings.swipe
         distance = distance or int(cfg["distance"])
         height, width = self.capture().shape[:2]
-        x1, y1 = width // 2, height // 2
+        x1, y1 = start or (width // 2, height // 2)
         x2 = min(max(x1 + dx * distance, 0), width - 1)
         y2 = min(max(y1 + dy * distance, 0), height - 1)
         self.device.swipe(x1, y1, x2, y2, int(cfg["duration"]))

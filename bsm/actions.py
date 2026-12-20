@@ -20,7 +20,7 @@ wait/tap/home = how long to wait before giving up, in seconds):
   tap? ID [ID...] [S] [else X Y]  tap ID (or whichever of several) if visible, looking up to S seconds; otherwise tap X Y, or skip
   gone ID [SECONDS]               wait until ID is no longer visible
   swipe up|down|left|right [X Y]  drag that way from X Y (default: center) until the list ends
-  drag up|down|left|right [PX]    one drag from the center, PX long (default: swipe distance)
+  drag up|down|left|right [PX [X Y]]  one drag, PX long (default: swipe distance), from X Y (default: center)
   back                            Android back button
   home [SECONDS]                  close popups until the home screen is clean
   tab NAME [SECONDS]              be on that bottom-menu tab (home, village, fellow, stage,
@@ -246,11 +246,14 @@ def swipe(args: list[str]) -> Step:
 
 
 def drag(args: list[str]) -> Step:
-    if not args or args[0] not in DIRECTIONS or len(args) > 2:
-        raise ValueError(f"expects a direction ({', '.join(DIRECTIONS)}), optionally followed by a distance in px")
+    if not args or args[0] not in DIRECTIONS or len(args) not in (1, 2, 4):
+        raise ValueError(
+            f"expects a direction ({', '.join(DIRECTIONS)}), optionally a distance in px and a start X Y"
+        )
     direction = args[0]
-    distance = numbers(args[1:], 1)[0] if len(args) > 1 else None
-    return lambda s: s.drag(direction, distance)
+    distance = numbers(args[1:2], 1)[0] if len(args) > 1 else None
+    start = tuple(numbers(args[2:], 2)) if len(args) == 4 else None
+    return lambda s: s.drag(direction, distance, start)
 
 
 def home(args: list[str]) -> Step:
