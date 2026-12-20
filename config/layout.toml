@@ -68,6 +68,10 @@ storage = [990, 1850]
 # Inn: special guest "!" just above-left of Serve.
 "inn/guest" = [420, 1150, 480, 330]
 "union_hall/union" = [700, 660, 300, 1120]
+# Daily Task activity chests (10, 20, 30)
+"tasks/chest_opened_1" = [367, 215, 140, 140]
+"tasks/chest_opened_2" = [622, 215, 140, 140]
+"tasks/chest_opened_3" = [875, 215, 140, 140]
 # School pupil slots (bottom row), one region each
 "school/empty_1" = [47, 1480, 200, 250]
 "school/locked_1" = [47, 1480, 200, 250]

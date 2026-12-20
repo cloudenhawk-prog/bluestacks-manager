@@ -1,0 +1,31 @@
+# Home > Tasks (right sidebar, just under the center): turn in the daily tasks, open the activity
+# chests. Starts and ends on the Home tab.
+# - The Daily tab (bottom right) is the default; tapped when the page title isn't "Daily Task"
+#   (the Achievement tab has its own green Claims: not touched).
+# - One green Claim turns in every finished task ("Completed N daily tasks"): Tap to continue.
+#   Unfinished tasks have an orange Go: never pressed.
+# - Daily Activity chests at 10, 20, 30 points: locked = plain red; unlocked = glowing and
+#   wobbling; opened = lid up (stays so). Tapping one unlocked chest opens every unlocked one
+#   ("Collected N activity chests"): Tap to continue. A locked one only shows a reward preview
+#   tooltip, closed with a tap on the title bar. So the flow taps the first chest not opened yet.
+# Reference shots: screenshots/tasks/ (unlocked_frames/: the glowing chest animation).
+label = "Tasks"
+steps = [
+  "tab home",
+  "sleep 2",
+  "tap tasks/icon",
+  "wait tasks/title tasks/achievement_title",
+  "sleep 2",
+  "unless tasks/title: tap 995 1850",       # "Daily Task" only shows on the Daily tab
+  "wait tasks/title",
+  "sleep 1",
+  "if tasks/claim: tap tasks/claim",
+  "sleep 3",
+  "tap? go_home/dismiss 5",
+  "wait tasks/title",
+  "sleep 2",
+  "unless tasks/chest_opened_1: tap 437 292; sleep 3; tap? go_home/dismiss 4 else 540 112; wait tasks/title; sleep 2",
+  "if tasks/chest_opened_1: unless tasks/chest_opened_2: tap 692 292; sleep 3; tap? go_home/dismiss 4 else 540 112; wait tasks/title; sleep 2",
+  "if tasks/chest_opened_2: unless tasks/chest_opened_3: tap 945 292; sleep 3; tap? go_home/dismiss 4 else 540 112; wait tasks/title; sleep 2",
+  "tab home",
+]

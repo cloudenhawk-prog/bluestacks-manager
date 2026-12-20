@@ -1125,3 +1125,47 @@ def test_dates_auto_date_and_adopt(make_session, dp, children):
     load_actions()["dates"].run(make_session(d))
     assert done == ["date"] + ["ok"] * children
     assert d.screens[0] is home
+
+
+# -- Home > Tasks (screenshots/tasks/) --------------------------------------------------
+
+
+@pytest.mark.parametrize("start_on_achievement", [False, True])
+def test_tasks_claims_and_opens_chests(make_session, start_on_achievement):
+    shot = lambda name: cv2.imread(str(config.SCREENSHOTS / f"{name}.png"))  # noqa: E731
+    home = shot("tasks/home")
+    t = {n: shot(f"tasks/{n}") for n in (
+        "daily_before", "claimed_rewards", "daily_unlocked", "chest_rewards", "daily_opened",
+        "locked_preview", "achievement")}
+    done: list[str] = []
+
+    def on_tap(d, x, y):
+        cur = d.screens[0]
+        near = lambda cx, cy, w=60, h=30: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
+        assert not (cur is t["achievement"] and x > 700 and y < 1700), "never claim achievements"
+        if cur is home and near(980, 1160, 50, 60):
+            d.show(t["achievement"] if start_on_achievement else t["daily_before"])
+        elif cur is t["achievement"] and near(995, 1850, 80, 70):
+            d.show(t["daily_before"])
+        elif cur is t["daily_before"] and near(890, 693, 80):
+            done.append("claim")
+            d.show(t["claimed_rewards"])
+        elif cur is t["claimed_rewards"] and near(540, 1292, 150):
+            d.show(t["daily_unlocked"])
+        elif cur is t["daily_unlocked"] and (x, y) == (437, 292):
+            done.append("chest")
+            d.show(t["chest_rewards"])
+        elif cur is t["chest_rewards"] and near(540, 1206, 150):
+            d.show(t["daily_opened"])
+        elif cur is t["daily_opened"] and (x, y) == (692, 292):
+            done.append("preview")
+            d.show(t["locked_preview"])
+        elif cur is t["locked_preview"] and (x, y) == (540, 112):
+            d.show(t["daily_opened"])
+        elif y > 1780 and x < 150:
+            d.show(home)
+
+    d = Game(home, on_tap=on_tap)
+    load_actions()["tasks"].run(make_session(d))
+    assert done == ["claim", "chest", "preview"]
+    assert d.screens[0] is home

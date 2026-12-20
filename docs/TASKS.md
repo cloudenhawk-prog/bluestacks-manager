@@ -50,7 +50,7 @@ Routine: `config/routines/drakenberg.toml` runs all of them in this order (not y
 | Task | What | Status |
 |------|------|--------|
 | Dates | leftmost Home view > Family: Auto Date ticked, Auto Date (all DP at once), tap the results away, red OK on every Adopt Child (never Go Educate); with 0 DP the Use Item (Succubus Tonic) is closed, never Use (`dates`) | 🧪 |
-| Tasks | claim task rewards / daily quest completions | ⬜ |
+| Tasks | Home sidebar > Tasks, Daily tab (title "Daily Task"): one green Claim turns in all, then tap the first activity chest not opened yet (opens every unlocked one; a locked one only shows a preview). Orange Go and the Achievement tab are not touched (`tasks`) | 🧪 |
 | Mails | claim mail rewards | ⬜ |
 | Profile | claim the daily gem reward from profile rank | ⬜ |
 
