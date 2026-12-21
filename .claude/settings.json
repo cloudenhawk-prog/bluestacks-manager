@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Edit(./.env)",
+      "Bash(cat .env)",
+      "Bash(cat ./.env)",
+      "Bash(type .env)",
+      "Bash(grep * .env)",
+      "Bash(Get-Content .env)"
+    ]
+  }
+}

@@ -13,8 +13,10 @@ steps = [
   "sleep 2",
   "tap mini_games/icon",
   "wait mini_games/title",
-  "wait apothecary/card",
-  "tap 788 716",                            # Apothecary card > Go
+  "sleep 2",
+  "until apothecary/card: drag up 470",            # cards move (event cards): scroll until it is high enough
+  "sleep 1",
+  "tap apothecary/card",                           # the Go under its title
   "wait apothecary/details",
   "tap apothecary/details",
   "wait apothecary/details_title",

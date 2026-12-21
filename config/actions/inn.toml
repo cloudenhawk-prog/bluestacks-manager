@@ -11,6 +11,13 @@
 #   are slow, so they're tapped at a steady pace at Continue's spot until Serve shows again.
 #   Then Serve is pressed again.
 # - Two dishes: tapped at the in-between spots too (untested layout).
+# - After a special guest a "!" stays left of center (screenshots/inn/guest_left_new_customer.png):
+#   a gift to claim: tap the "!", then the letter's green Claim (screenshots/inn/gift_letter_claim.png;
+#   tapping elsewhere just closes the letter) before Serve works.
+#   "New Customer!" notices (unrelated) can cover it: tapped away first. "New Guests Arrived"
+#   (screenshots/inn/new_guests_arrived.png) can pop up any time: Continue.
+# - Auto Serve is locked until 200 guests are served (new accounts): then Serve is tapped by
+#   hand until the "Use Item: Inn Pamphlet" dialog says the servings are used up.
 # Reference shots: screenshots/inn/.
 label = "Inn"
 steps = [
@@ -18,20 +25,31 @@ steps = [
   "sleep 2",
   "tap mini_games/icon",
   "wait mini_games/title",
-  "wait inn/card",
-  "tap 292 716",                            # Inn card > Go
+  "sleep 2",
+  "until inn/card: drag up 470",            # cards move (event cards): scroll until it is high enough
+  "sleep 1",
+  "tap inn/card",                           # the Go under its title
   "wait inn/serve",
   "sleep 2",
-  "unless inn/auto_on: tap 752 1722",
-  "wait inn/auto_on",
+  "repeat 3: if inn/new_customer: tap 252 1120; sleep 1",  # "New Customer!" notices: tapped away
+  "if inn/claim: tap inn/claim; sleep 3",    # gift after a special guest ("!" left): Serve waits for it
+  "until inn/serve: tap? inn/gift_claim inn/continue inn/skip inn/gift else 540 1846",  # its gift dialog: never Activate
+  "unless inn/auto_on: tap 752 1722; sleep 2",
+  "unless inn/auto_on: tap 752 1722; sleep 2",  # again: a tap while the Inn still settles is lost
+  # Auto Serve locked (until 200 guests are served): Serve by hand until the servings run out
+  # ("Use Item: Inn Pamphlet" opens; closed with its X), special guests handled on the way.
+  # Nothing else to handle: Serve's spot is tapped right away (fast; below the Use Item dialog,
+  # never on its Use). With Auto Serve on this ends at once.
+  "until inn/use_item inn/auto_on 150: tap? inn/gift_claim inn/continue inn/guest inn/claim inn/skip inn/gift else 855 1501; if inn/select: tap 196 1572 365 1572 534 1572 700 1572 870 1572",
+  "tap? go_home/close",                     # "Use Item": never Use
   "tap inn/serve",
   "sleep 3",
   "tap? go_home/close",                     # "Use Item": it was already serving
   # special guest
   "tap? inn/guest 6",
-  "until inn/select inn/serve: tap? inn/skip inn/gift else 540 1846",
+  "until inn/select inn/serve: tap? inn/gift_claim inn/continue inn/skip inn/gift else 540 1846",
   "if inn/select: tap 196 1572 365 1572 534 1572 700 1572 870 1572",
-  "until inn/serve: tap? inn/skip inn/gift else 540 1846",
+  "until inn/serve: tap? inn/gift_claim inn/continue inn/skip inn/gift else 540 1846",
   "tap inn/serve",                          # again: a guest blocks the first Serve
   "sleep 3",
   "tap? go_home/close",                     # "Use Item" when it already served: close, never Use

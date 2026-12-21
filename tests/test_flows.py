@@ -792,7 +792,7 @@ def test_inn_serves_once(make_session, case):
         assert not (cur is i["gift"] and abs(y - 1440) < 50), "never Activate"
         if cur is left and abs(x - 990) < 100 and abs(y - 1610) < 40:
             d.show(i["mini_games"])
-        elif cur is i["mini_games"] and (x, y) == (292, 716):
+        elif cur is i["mini_games"] and abs(x - 292) <= 40 and abs(y - 716) <= 30:  # the card's Go button
             d.show(i["main_guest"] if case == "guest" else inn_screen())
         elif cur is i["main_guest"] and abs(x - 752) < 30 and abs(y - 1722) < 30:
             d.show(i["main_auto_on"])
@@ -850,7 +850,7 @@ def test_apothecary_free_idle_and_restock(make_session, free):
         cur = d.screens[0]
         if cur is left and abs(x - 990) < 100 and abs(y - 1610) < 40:
             d.show(mg)
-        elif cur is mg and (x, y) == (788, 716):
+        elif cur is mg and abs(x - 788) <= 40 and abs(y - 716) <= 30:  # the card's Go button
             d.show(a["main"])
         elif cur is a["main"] and abs(x - 827) < 80 and abs(y - 1082) < 30:
             d.show(a["details"] if free else a["details_used"])
@@ -897,7 +897,7 @@ def test_familiar_dispatch_tower_explore_quest(make_session, fresh):
         homes = (f["main"], f["main_exploring"], f["main_done"])
         if cur is left and near(990, 1610, 100, 40):
             d.show(mg)
-        elif cur is mg and (x, y) == (292, 1336):
+        elif cur is mg and abs(x - 292) <= 40 and abs(y - 1336) <= 30:  # the card's Go button
             d.show(st["home"])
         elif any(cur is h for h in homes) and near(625, 369, 150):
             d.show(f["dispatch"] if fresh and "dispatch" not in done else f["dispatch_running"])
@@ -1042,7 +1042,7 @@ def test_union_hall_starts_cross_server_searches(make_session, available):
     def on_tap(d, x, y):
         cur = d.screens[0]
         assert not (cur is u["popup"] and x > 700 and y < 1400), "never Union on another player's graduate"
-        if cur is v and abs(x - 785) < 80 and abs(y - 1390) < 60:
+        if cur is v and abs(x - 785) < 80 and abs(y - 1352) < 40:  # just under the label (tap_dy 25)
             d.show(lst())
         elif cur is u["list"] and abs(x - 842) < 80 and abs(y - 832) < 30:
             d.show(u["popup"])
@@ -1493,7 +1493,7 @@ def test_fish_nets_until_the_bait_is_gone(make_session, gear, bait):
         near = lambda cx, cy, w=60, h=40: abs(x - cx) < w and abs(y - cy) < h  # noqa: E731
         if cur is left and abs(x - 990) < 100 and abs(y - 1610) < 40:
             d.show(f["mini_games"])
-        elif cur is f["mini_games"] and (x, y) == (788, 1336):
+        elif cur is f["mini_games"] and abs(x - 788) <= 40 and abs(y - 1336) <= 30:  # the card's Go button
             d.show(f["location"])
         elif cur is f["location"] and near(915, 1675, 80, 60):
             d.show(st["screen"])

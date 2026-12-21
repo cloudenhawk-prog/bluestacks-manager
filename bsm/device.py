@@ -115,6 +115,15 @@ class Device:
         self.adb("shell", "am", "force-stop", package)
 
     def screenshot(self) -> np.ndarray:
+        """The screen as BGR. Uncompressed (about twice as fast as PNG: no encoding on the
+        device); PNG when the raw format isn't the usual RGBA."""
+        data = self.adb("exec-out", "screencap")
+        if len(data) > 16:
+            w, h, fmt = (int(v) for v in np.frombuffer(data[:12], dtype="<u4"))
+            size = w * h * 4
+            if fmt == 1 and 0 < size <= len(data) - 12:  # RGBA_8888; header is 12 or 16 bytes
+                rgba = np.frombuffer(data[len(data) - size:], dtype=np.uint8).reshape(h, w, 4)
+                return cv2.cvtColor(rgba, cv2.COLOR_RGBA2BGR)
         data = self.adb("exec-out", "screencap", "-p")
         image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
         if image is None:
@@ -126,6 +135,19 @@ class Device:
 
     def swipe(self, x1: int, y1: int, x2: int, y2: int, ms: int = 300) -> None:
         self.adb("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
+
+    def clear_text(self) -> None:
+        """Empty the focused text field: to its end, then delete (64 characters at most)."""
+        self.adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+        self.adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 64)
+
+    def type_text(self, text: str) -> None:
+        """Type into the focused field. The text never reaches an error message or log (it may
+        be a password): a failure raises a RuntimeError without it."""
+        quoted = "'" + text.replace(" ", "%s").replace("'", "'\\''") + "'"
+        result = self._run("-s", self.serial, "shell", f"input text {quoted}")
+        if result.returncode != 0:
+            raise RuntimeError("Typing into the game failed (adb input text)")
 
     def back(self) -> None:
         self.adb("shell", "input", "keyevent", "4")

@@ -11,6 +11,6 @@ steps = [
   "tap 90 90",
   "wait profile/title",
   "sleep 2",
-  "record level 310 1240 460 70",
+  "record level 320 1245 80 60 badge",       # the orange number on the green badge
   "tab home",
 ]

@@ -14,12 +14,17 @@ bsm/
   steps.py       @step built-in actions (launch, go_home, close_game) and @tool dev helpers
   actions.py     the step interpreter; loads/saves config/actions/*.toml
   routines.py    loads/saves config/routines/*.toml; run(), run_routine()
+  daily.py       Daily Check-In: plan (config/daily.toml), ticks, per-flow results, recovery ladder
+  login.py       Switch Account (email login), learned in-game names, last account per instance
+  secrets.py     the only reader of .env (logins); never logs them
+  stats.py       Account Stats: Windows OCR (ocr.ps1) of level / gems / goblets into stats/
   recorder.py    Record action window (live mirror; pick a step mode, then click/drag → steps → action file)
   checklist.py   which images/layout keys are in use vs. captured (What's missing, id suggestions)
   ui.py          Tkinter UI. Buttons are generated from routines, actions and tools
-  __main__.py    `python -m bsm` (UI) or headless (--account/--routine/--run)
+  __main__.py    `python -m bsm` (UI) or headless (--account with --routine/--run/--daily/--login)
 config/
-  accounts.json         accounts → instance + device
+  accounts.json         renames/additions to the BlueStacks instances (empty: BlueStacks' names)
+  daily.toml            Daily Check-In order, groups, opt-ins, warnings, best-effort shops
   settings.toml         matching defaults + loosening, timing, timeouts, swipe, paths
   layout.toml           fixed positions: nav tabs, search regions
   actions/<name>.toml   one action each: label + steps
@@ -27,8 +32,11 @@ config/
 images/<action>/<name>/*.png        reference images, id "<action>/<name>" (same for all accounts)
 images/<action>/<name>/match.toml   optional strictness for that image
 screenshots/            whole-screen reference shots (notice, start, loading); timestamped saves are gitignored
-failures/               failure reports (.txt + .png), gitignored
-docs/                   GOAL, STATUS, STEPS, USAGE, this file
+failures/               failure reports of single runs (.txt + .png), gitignored
+runs/                   Daily Check-In runs: log, summary, failure reports, gitignored
+stats/                  account stats, learned names, last account per instance, gitignored
+.env                    game logins (gitignored; agents never read it: CLAUDE.md / AGENTS.md)
+docs/                   GOAL, STATUS, PLAN, TASKS, USAGE, this file
 ```
 Dependencies point downward only: ui → recorder/routines → actions → steps → nav → session → device/vision → config.
 
@@ -96,8 +104,8 @@ When something is found only at a loosened level, the log suggests a `match.toml
 `routines.run()` also writes a report, with a traceback, for unexpected exceptions.
 
 ## Conventions
-- **Docs are the source of truth.** Update STATUS.md and STEPS.md when something lands or something new is learned about the game. Keep GOAL.md stable.
-- **Nothing per account.** All accounts look the same: one set of images, actions and routines.
+- **Docs are the source of truth.** Update STATUS.md, TASKS.md and PLAN.md when something lands or something new is learned about the game. Keep GOAL.md stable.
+- **Nothing per account.** All accounts look the same: one set of images, actions and routines. Only ticks, stats and logins differ.
 - **Wait on screens, not on time.** Recognize, then press. Use `sleep` only when there's nothing to wait for.
 - **Re-runnable.** Running something already done must pass (`tap?` for things that disappear once used).
 - **Missing data fails clearly.** A missing template or layout key stops with a message naming it.
@@ -106,14 +114,15 @@ When something is found only at a loosened level, the log suggests a `match.toml
 
 ## Running & testing
 - BlueStacks runs on **Windows**, and that's where the tool runs for real. Paths are in settings.toml.
-- The UI runs one job at a time. Stop takes effect at the next wait or poll.
-- **Tests** (no device, no BlueStacks, any OS): `python -m pytest` (install with `pip install pytest`, or `uv sync --group dev`). About 15 s.
+- The panel runs one job at a time for now (several instances at once: PLAN.md). Stop takes effect at the next wait or poll.
+- **Tests** (no device, no BlueStacks): `python -m pytest -q` (`uv sync --group dev`). About 35 min, most of it `test_flows.py` replaying every daily flow on its reference screenshots.
   - `test_config_files.py` checks the **real** config: settings, accounts, every action/routine file loads, every template an action uses exists, every layout key it uses is set. Run it after recording or editing files.
   - `test_vision.py`: the Notice/START templates against the reference screenshots, the color check, regions, variants and match.toml.
   - `test_steps.py`: every step word, both parsing (good and bad lines) and what it does on a fake device.
   - `test_files.py`: saving/loading actions and routines, and clear errors for broken files.
   - `test_session.py`: loosening, failure report contents, cancelling.
   - `test_flows.py`: Enter Game on the reference screenshots, go_home with popups and tabs, routine recovery, `run()`.
+  - `test_daily.py`, `test_stats.py`, `test_login.py`, `test_secrets.py`: Daily Check-In, OCR, account switch, .env reading.
   - `test_cli.py`: `python -m bsm` arguments. The UI import check is skipped where there's no Tk.
   - Everything runs in a sandbox (`tests/conftest.py`). Images, actions and routines are temp copies, and reports go to a temp folder, so the real files are never changed.
   - `FakeDevice` plays a list of screens, and its `on_tap` can switch screens like the game would. `screen()`/`noise()` build synthetic screens, and `dim()` imitates a popup overlay.

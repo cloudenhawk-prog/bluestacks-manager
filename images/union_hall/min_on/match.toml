@@ -1,0 +1,3 @@
+# A tick box: just the box, strict on shape and colour (on/off must never be confused).
+threshold = 0.95
+color_tolerance = 12

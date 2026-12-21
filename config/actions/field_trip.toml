@@ -19,8 +19,7 @@ steps = [
   "wait field_trip/title union_hall/title school/title mini_games/title",
   "unless field_trip/title: tab village; until farmstead/label: swipe right; until field_trip/label: drag left 400; sleep 3; tap field_trip/label; wait field_trip/title",
   "sleep 2",
-  "unless field_trip/auto_on: tap 823 1690",
-  "wait field_trip/auto_on",
+  "until field_trip/auto_on: tap 823 1690; sleep 2",  # the box alone, strict (on/off can't be confused)
   "tap field_trip/go",
   "wait field_trip/ok 30",
   "sleep 1",

@@ -1,0 +1,13 @@
+# After the game starts: wait on Home and clear what pops up late, three times over. Popups
+# keep coming for a while after Home first shows: Offline Earnings, Google Play Games, event
+# banners like "Evil Dragon's Wedding Service" (screenshots/popups/). Used at the end of Daily
+# Check-In's start (so also after a game restart or reboot) and after a login.
+label = "Settle on Home"
+steps = [
+  "sleep 10",                                 # sleeps run at [human] speed (0.6: ~6s)
+  "tab home",
+  "sleep 6",
+  "tab home",
+  "sleep 6",
+  "tab home",
+]

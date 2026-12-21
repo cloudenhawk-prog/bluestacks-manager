@@ -46,6 +46,9 @@ class StepFailed(Exception):
     pass
 
 
+FRAME_REUSE = 0.4  # seconds a screenshot may be reused by find (nothing touched since)
+
+
 class Session:
     """Everything a step needs: one account, its device, settings,
     and helpers to see, wait and tap."""
@@ -57,6 +60,7 @@ class Session:
         self.device = Device(account, self.settings)
         self.cancel = cancel or threading.Event()
         self.frame: np.ndarray | None = None  # last screenshot
+        self.frame_at = 0.0  # when it was taken (0: the screen was touched since)
         self.history: deque[str] = deque(maxlen=HISTORY)
         self.where: list[str] = []  # routine > action > step, for failure reports
         self.waiting: tuple[str, ...] = ()  # template ids the current wait looks for
@@ -173,6 +177,7 @@ class Session:
 
     def capture(self) -> np.ndarray:
         self.frame = self.device.screenshot()
+        self.frame_at = time.monotonic()
         self.recent.append((f"{datetime.now():%H%M%S}", self.frame))
         return self.frame
 
@@ -197,8 +202,11 @@ class Session:
         )
 
     def find(self, *ids: str) -> vision.Match | None:
-        """Fresh screenshot; first id (in the given order) that is visible."""
-        self.capture()
+        """First id (in the given order) that is visible. On a fresh screenshot, unless the
+        last one is under FRAME_REUSE seconds old and nothing was tapped, swiped or pressed
+        since (a capture takes ~0.6s: loops check the same screen several times in a row)."""
+        if self.frame is None or time.monotonic() - self.frame_at > FRAME_REUSE:
+            self.capture()
         for template_id in ids:
             m = self.match(template_id)
             if m.found:
@@ -249,10 +257,15 @@ class Session:
 
     # -- acting ---------------------------------------------------------
 
+    def touched(self) -> None:
+        """The screen is about to change: the next find takes a fresh screenshot."""
+        self.frame_at = 0.0
+
     def tap(self, x: int, y: int) -> None:
         jitter = int((self.settings.human or {}).get("tap_jitter", 0))
         if jitter:
             x, y = x + random.randint(-jitter, jitter), y + random.randint(-jitter, jitter)
+        self.touched()
         self.device.tap(x, y)
 
     def drag_ms(self, ms: int) -> int:
@@ -275,6 +288,7 @@ class Session:
         x1, y1 = start or (width // 2, height // 2)
         x2 = min(max(x1 + dx * distance, 0), width - 1)
         y2 = min(max(y1 + dy * distance, 0), height - 1)
+        self.touched()
         self.device.swipe(x1, y1, x2, y2, self.drag_ms(int(cfg["duration"])))
         self.settle()
 
@@ -289,6 +303,7 @@ class Session:
         x2 = min(max(x1 + dx * int(cfg["distance"]), 0), width - 1)
         y2 = min(max(y1 + dy * int(cfg["distance"]), 0), height - 1)
         for _ in range(int(cfg["max"])):
+            self.touched()
             self.device.swipe(x1, y1, x2, y2, self.drag_ms(int(cfg["duration"])))
             self.settle()
             after = self.capture()
@@ -305,11 +320,11 @@ class Session:
 
     # -- failure reports ------------------------------------------------
 
-    def describe(self, template_id: str) -> str:
+    def describe(self, template_id: str, m: vision.Match | None = None) -> str:
         """How a template scores on the last frame, and why it does or doesn't match."""
         if not vision.exists(template_id):
             return f"  {template_id:28} NO IMAGES (images/{template_id} is empty)"
-        m = self.match(template_id)
+        m = m or self.match(template_id)
         threshold, color = self.limits(template_id)
         if m.found:
             verdict = "MATCH"
@@ -351,8 +366,14 @@ class Session:
             lines.append(f"Screen:   {png.name} ({width}x{height})")
             if self.waiting:
                 lines += ["", "Waiting for:", *(self.describe(i) for i in self.waiting)]
-            scores = sorted((self.match(i) for i in vision.all_ids()), key=lambda m: -m.confidence)
-            lines += ["", "All templates on this screen (best first):", *(self.describe(m.id) for m in scores)]
+            # Only the images that can matter here (scoring all ~300 took half a minute): the
+            # running actions' and the awaited images' folders, and the popups go_to closes.
+            folders = {"go_home"} | {i.split("/")[0] for i in self.waiting}
+            folders |= {w.split(" ", 1)[1] for w in self.where if w.startswith("action ")}
+            ids = [i for i in vision.all_ids() if i.split("/")[0] in folders]
+            scores = sorted((self.match(i) for i in ids), key=lambda m: -m.confidence)
+            lines += ["", f"Templates of {', '.join(sorted(folders))} on this screen (best first; "
+                      "the whats_on_screen tool scores all):", *(self.describe(m.id, m) for m in scores)]
         else:
             lines.append("Screen:   no screenshot taken yet")
         lines += ["", f"Last {len(self.history)} log lines:", *self.history]

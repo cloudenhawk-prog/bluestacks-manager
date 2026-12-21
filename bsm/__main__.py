@@ -16,6 +16,8 @@ def main() -> None:
     parser.add_argument("--run", help="Run a single action (config/actions/ or built-in) or tool instead")
     parser.add_argument("--daily", action="store_true",
                         help="Run Daily Check-In (config/daily.toml) with the ticks saved in the panel")
+    parser.add_argument("--login", metavar="NAME",
+                        help="Switch the instance to this game account (its name on Home; logins in .env)")
     args = parser.parse_args()
 
     if not args.account:
@@ -23,8 +25,8 @@ def main() -> None:
 
         App().mainloop()
         return
-    if [bool(args.routine), bool(args.run), args.daily].count(True) != 1:
-        parser.error("pass one of --routine, --run or --daily")
+    if [bool(args.routine), bool(args.run), args.daily, bool(args.login)].count(True) != 1:
+        parser.error("pass one of --routine, --run, --daily or --login")
 
     routines = load_routines()
     actions = {**{name: a.run for name, a in load_actions().items()}, **TOOLS}
@@ -47,6 +49,10 @@ def main() -> None:
         def action(s):
             results = run_daily(s, load_choices(s.account.name, plan), plan=plan)
             return all(r.status in (DONE, SKIPPED) for r in results)
+    elif args.login:
+        from .login import switch_account
+
+        action = lambda s: switch_account(s, args.login)  # noqa: E731
     elif args.run:
         action = actions[args.run]
     else:

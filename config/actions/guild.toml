@@ -1,7 +1,9 @@
 # Drakenberg > Guild (right side of the city): Basic Donation (1000 gold) 4 times, for the daily
 # quest. Nothing else (chests, requests, ...). Starts and ends on Drakenberg.
 # - Only for an account in a guild. Without one the Guild opens a different page: not handled yet.
-# - On entry a notice can show (optional): closed with its green OK.
+# - On entry a notice can show (optional): closed with its green OK. Some guilds post a long
+#   "Guild Notice" text instead, with a red X (top right) and no OK: closed with the X
+#   (screenshots/guild/notice_long_x.png).
 # - A one-time "Guild Notification unlocked" tutorial drags you through Manage > Guild
 #   Notification (a message composer to all members). Not handled: never Send, never Disband.
 # - Donation (bottom right) > Basic Donation is the top row. Its Donate is tapped by image and only
@@ -14,8 +16,9 @@ steps = [
   "sleep 3",                                  # on entry Drakenberg may auto-scroll right (new accounts)
   "until guild/label: swipe left",            # drag right until the label shows
   "tap guild/label",
-  "wait guild/title guild/notice_ok 30",
+  "wait guild/title guild/notice_ok guild/notice_title 30",
   "tap? guild/notice_ok",                     # optional notice
+  "if guild/notice_title: tap 975 220; sleep 2",  # the long notice: red X top right
   "wait guild/title",
   "tap guild/donation",
   "wait guild/basic",

@@ -9,8 +9,7 @@ steps = [
   "tap trading_post/label",
   "wait trading_post/title",
   "tap 637 285",                      # claim earnings: the coin looks different as it fills, so a fixed spot
-  "tap? trading_post/quick_off",      # tick Quick Negotiate (skipped if already ticked)
-  "wait trading_post/quick_on",
+  "until trading_post/quick_on: tap? trading_post/quick_off; sleep 2",  # tick Quick Negotiate (repeats a lost tap)
   "tap 850 1420",                     # Negotiate
   "wait trading_post/negotiate_title",
   "tap trading_post/go",              # green Quick Negotiate

@@ -13,16 +13,14 @@ steps = [
   "sleep 1",
   "tap mails/claim_all",
   "sleep 3",
-  "tap? go_home/dismiss 4",
-  "wait mails/title",
+  "until mails/title: tap? go_home/dismiss 4",  # stacked rewards (an artifact on top): each one
   "sleep 1",
   "tap 870 1570",                       # System tab
   "wait mails/system_on",
   "sleep 2",
   "tap mails/claim_all",
   "sleep 3",
-  "tap? go_home/dismiss 4",
-  "wait mails/title",
+  "until mails/title: tap? go_home/dismiss 4",  # stacked rewards (an artifact on top): each one
   "sleep 1",
   "tap mails/close",
   "tab home",

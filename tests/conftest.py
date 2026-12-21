@@ -28,6 +28,7 @@ def sandbox(tmp_path, monkeypatch):
     shutil.copytree(config.ROUTINES_DIR, tmp_path / "routines")
     monkeypatch.setattr(vision, "IMAGES", tmp_path / "images")
     monkeypatch.setattr(session, "FAILURES", tmp_path / "failures")
+    monkeypatch.setattr(session, "FRAME_REUSE", 0)  # every check takes the next scripted screen
     monkeypatch.setattr(session, "SCREENSHOTS", tmp_path / "screenshots")
     monkeypatch.setattr(actions, "ACTIONS_DIR", tmp_path / "actions")
     monkeypatch.setattr(routines, "ROUTINES_DIR", tmp_path / "routines")

@@ -34,6 +34,7 @@ steps = [
   "wait golemore_mine/no_fellows 900",
   # Guild Assistance: up to 5 attacks
   # fellow 5
+  "until golemore_mine/assist: if go_home/dismiss: tap 540 1450; sleep 1",  # a late Clearance popup
   "tap golemore_mine/assist",
   "wait golemore_mine/select_title",
   "unless golemore_mine/assist_none: unless golemore_mine/used_5: tap 540 1200",
@@ -42,6 +43,7 @@ steps = [
   "unless golemore_mine/no_fellows: tap 540 1030",
   "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
   # fellow 4
+  "until golemore_mine/assist: if go_home/dismiss: tap 540 1450; sleep 1",  # a late Clearance popup
   "tap golemore_mine/assist",
   "wait golemore_mine/select_title",
   "unless golemore_mine/assist_none: unless golemore_mine/used_4: tap 244 1200",
@@ -50,6 +52,7 @@ steps = [
   "unless golemore_mine/no_fellows: tap 540 1030",
   "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
   # fellow 3
+  "until golemore_mine/assist: if go_home/dismiss: tap 540 1450; sleep 1",  # a late Clearance popup
   "tap golemore_mine/assist",
   "wait golemore_mine/select_title",
   "unless golemore_mine/assist_none: unless golemore_mine/used_3: tap 830 800",
@@ -58,6 +61,7 @@ steps = [
   "unless golemore_mine/no_fellows: tap 540 1030",
   "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
   # fellow 2
+  "until golemore_mine/assist: if go_home/dismiss: tap 540 1450; sleep 1",  # a late Clearance popup
   "tap golemore_mine/assist",
   "wait golemore_mine/select_title",
   "unless golemore_mine/assist_none: unless golemore_mine/used_2: tap 540 800",
@@ -66,6 +70,7 @@ steps = [
   "unless golemore_mine/no_fellows: tap 540 1030",
   "until golemore_mine/no_fellows: if go_home/dismiss: tap 540 1450",
   # fellow 1
+  "until golemore_mine/assist: if go_home/dismiss: tap 540 1450; sleep 1",  # a late Clearance popup
   "tap golemore_mine/assist",
   "wait golemore_mine/select_title",
   "unless golemore_mine/assist_none: unless golemore_mine/used_1: tap 244 800",

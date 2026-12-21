@@ -97,6 +97,13 @@ storage = [990, 1850]
 # Fish (Net mode): the x100 tickbox under the Net button (Rod mode has Quick Reel In lower left).
 "fish/x100_on" = [680, 1645, 110, 105]
 "fish/x100_off" = [680, 1645, 110, 105]
+# Mini Games cards: the card's title, only where its Go (471 px lower) is on screen. The cards
+# move when an event card is added (Magi Challenge took the first slot): the flows scroll until
+# the title shows here, then tap the Go under it (tap_dy in the card's match.toml).
+"inn/card" = [0, 150, 1080, 1100]
+"apothecary/card" = [0, 150, 1080, 1100]
+"familiar/card" = [0, 150, 1080, 1100]
+"fish/card" = [0, 150, 1080, 1100]
 # School pupil slots (bottom row), one region each
 "school/empty_1" = [47, 1480, 200, 250]
 "school/locked_1" = [47, 1480, 200, 250]

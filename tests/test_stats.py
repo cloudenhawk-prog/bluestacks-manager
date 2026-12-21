@@ -37,6 +37,13 @@ def test_ocr_reads_the_stats_areas(shot, area, value):
 
 
 @needs_windows_ocr
+@needs_windows_ocr
+@pytest.mark.parametrize("shot, level", [("profile/profile", 23), ("profile/level_26", 26)])
+def test_the_level_badge_is_read(shot, level):
+    image = cv2.imread(f"screenshots/{shot}.png")
+    assert stats.number(" ".join(stats.read_badge(image[1245:1305, 320:400]))) == level
+
+
 def test_account_stats_records_gems_and_level_once(make_session, tmp_path, monkeypatch):
     monkeypatch.setattr(stats, "STATS", tmp_path)
     profile = cv2.imread("screenshots/profile/profile.png")

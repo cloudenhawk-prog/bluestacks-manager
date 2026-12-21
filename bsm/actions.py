@@ -231,6 +231,7 @@ def back(args: list[str]) -> Step:
         raise ValueError("takes no arguments")
 
     def step(s: Session) -> None:
+        s.touched()
         s.device.back()
         s.settle()
 
@@ -238,12 +239,13 @@ def back(args: list[str]) -> Step:
 
 
 def record(args: list[str]) -> Step:
-    """record NAME X Y W H: read the number in that screen area (OCR) into the account's stats
-    file. Only when the session records stats (Daily Check-In: the Account Stats tick)."""
-    if len(args) != 5:
-        raise ValueError("expects a name and an area: NAME X Y W H")
+    """record NAME X Y W H [badge]: read the number in that screen area (OCR) into the account's
+    stats file. Only when the session records stats (Daily Check-In: the Account Stats tick)."""
+    if len(args) not in (5, 6) or (len(args) == 6 and args[5] != "badge"):
+        raise ValueError("expects a name and an area: NAME X Y W H [badge]")
     name = args[0]
-    x, y, w, h = numbers(args[1:], 4)
+    x, y, w, h = numbers(args[1:5], 4)
+    badge = len(args) == 6  # orange digits on a badge: read by colour (stats.read_badge)
 
     def step(s: Session) -> None:
         recorded = s.__dict__.setdefault("recorded", set())
@@ -251,7 +253,8 @@ def record(args: list[str]) -> Step:
             return  # off, or already read in this run (a repeated dialog)
         recorded.add(name)
         from bsm import stats
-        lines = stats.ocr(s.capture()[y:y + h, x:x + w])
+        area = s.capture()[y:y + h, x:x + w]
+        lines = stats.read_badge(area) if badge else stats.ocr(area)
         text = " ".join(lines)
         value = stats.number(text)
         if value is None:
@@ -353,16 +356,18 @@ def unless_visible(args: list[str], body: Step) -> Step:
 
 
 def until_visible(args: list[str], body: Step) -> Step:
+    """until ID [ID...] [ROUNDS]: run the body until one shows; at most ROUNDS rounds (50)."""
+    limit = int(args.pop()) if args and args[-1].isdigit() else WHILE_LIMIT
     ids = template_ids(args, count=None)
 
     def step(s: Session) -> None:
         for template_id in ids:
             s.require(template_id)
-        for _ in range(WHILE_LIMIT):
+        for _ in range(limit):
             if any(s.find(template_id) for template_id in ids):
                 return
             body(s)
-        s.fail(f"{' / '.join(ids)} still not visible after {WHILE_LIMIT} rounds")
+        s.fail(f"{' / '.join(ids)} still not visible after {limit} rounds")
 
     return step
 

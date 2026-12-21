@@ -14,8 +14,10 @@ steps = [
   "sleep 2",
   "tap mini_games/icon",
   "wait mini_games/title",
-  "wait fish/card",
-  "tap 788 1336",                            # Fish card > Go
+  "sleep 2",
+  "until fish/card: drag up 470",            # cards move (event cards): scroll until it is high enough
+  "sleep 1",
+  "tap fish/card",                           # the Go under its title
   "wait fish/cast",
   "sleep 2",
   "tap fish/cast",
@@ -24,8 +26,7 @@ steps = [
   "unless fish/net_label: tap 988 1245",     # Switch Gear
   "wait fish/net_label",
   "sleep 1",
-  "unless fish/x100_on: tap 730 1696",
-  "wait fish/x100_on",
+  "until fish/x100_on: tap 730 1696; sleep 2",  # tick box: strict image, the tap repeats
   "sleep 1",
   "until fish/source_title: tap 850 1500; sleep 3; tap? fish/ok 15; sleep 2; tap? fish/ok 4; sleep 2",
   "tap fish/source_close",

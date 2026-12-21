@@ -19,9 +19,9 @@ threshold = 0.85
 # Rejects matches that have the right shape but are dimmed (e.g. under a popup).
 color_tolerance = 20
 # Seconds between screenshots while waiting for something.
-poll_interval = 1.0
+poll_interval = 0.5
 # Seconds to let animations finish after a tap before looking again (the game lags a bit while loading).
-settle = 2.0
+settle = 1.0
 
 # When a wait sees nothing for a while, matching gets looser step by step.
 # Every `after` seconds: threshold - `threshold`, color tolerance + `color`, at most `steps` times.
@@ -56,7 +56,7 @@ best_effort_minutes = 3
 # Look less mechanical: every pause and settle is randomly longer or shorter, taps land a few
 # pixels off the exact spot, drags vary in speed. Set all to 0/1 for exact timing.
 [human]
-speed = 1.0          # scales every pause and settle: 0.6 = 40% shorter. Waits for a screen are not scaled.
+speed = 0.6          # scales every pause and settle: 0.6 = 40% shorter. Waits for a screen are not scaled.
 pause_min = 0.7      # a pause lasts between pause_min and pause_max times its set length...
 pause_max = 1.25
 pause_extra = 0.3    # ...plus 0 to this many seconds

@@ -18,8 +18,10 @@ steps = [
   "sleep 2",
   "tap mini_games/icon",
   "wait mini_games/title",
-  "wait familiar/card",
-  "tap 292 1336",                           # Familiar card > Go
+  "sleep 2",
+  "until familiar/card: drag up 470",            # cards move (event cards): scroll until it is high enough
+  "sleep 1",
+  "tap familiar/card",                           # the Go under its title
   "wait familiar/tower",
   # Dispatch (locked until Familiar Tower floor 20)
   "unless familiar/dispatch_locked: tap familiar/dispatch; wait familiar/dispatch_title; sleep 2; if familiar/confirm: tap familiar/confirm; wait familiar/in_progress; tap 75 1850; wait familiar/tower",

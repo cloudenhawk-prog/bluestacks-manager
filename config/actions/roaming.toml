@@ -26,8 +26,7 @@ steps = [
   # a letter left from an earlier run
   "if roaming/letter: tap 715 705",
   "until roaming/bar: tap? roaming/skip go_home/dismiss else 540 1500", # bar: hidden on the letter screen
-  "tap? roaming/quick_off",               # tick Quick Roaming (skipped if already ticked)
-  "wait roaming/quick_on",
+  "until roaming/quick_on: tap? roaming/quick_off; sleep 2",  # tick Quick Roaming (repeats a lost tap)
   "if roaming/stamina: tap 880 1560",     # Go once, only with stamina left
   "gone roaming/stamina 90",              # the travel animation runs while stamina still shows
                                           # (~10 s for 93 travels), then the results cover it

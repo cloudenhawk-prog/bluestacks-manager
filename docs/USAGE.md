@@ -65,8 +65,10 @@ images/
     start/1.png
   go_home/             images the built-in Go home needs
     close/*.png        close button of any popup, one image per popup
-    tab_home/*.png     the bottom-menu Home tab while it's selected
-    tab_city/*.png     ...one per tab: tab_village, tab_fellows, tab_city, tab_inventory
+    dismiss/*.png      text buttons (Not now, Claim, Tap to continue, Continue)
+    back/*.png         back arrows of sub-menus
+    tab_home/*.png     the selected glow of each bottom-menu tab: tab_home, tab_village,
+                       tab_fellow, tab_stage, tab_drakenberg, tab_storage
   claim_museum_earnings/
     museum_title/*.png
     ...
@@ -123,7 +125,7 @@ steps = 3        # at most 3 times (-0.09 / +15 with these numbers)
 The log shows each loosening step. If something is only found after loosening, the log says which value would make it match at once, for example `set threshold = 0.80 for it (Match strictness...)`. `gone`, `tap?` and `while` never loosen, because they check what's on screen right now.
 
 ## When something fails
-A failed step writes a report to `failures/<time>.txt`, with the screenshot next to it as `failures/<time>.png`. The log line ends with `(details: failures/...)`.
+A failed step writes a report to `failures/<time>.txt` (in a Daily Check-In: `runs/<time>_<instance>/`), with the screenshot next to it as `<time>.png` and the screens just before it as jpgs. The log line ends with `(details: failures/...)`.
 
 | Section | Tells you |
 |---------|-----------|
@@ -133,7 +135,7 @@ A failed step writes a report to `failures/<time>.txt`, with the screenshot next
 | Matching | the defaults, and how far matching was loosened at the end |
 | Screen | the saved screenshot, so you can see what the game showed |
 | Waiting for | the templates that were expected, their confidence and color diff against what they need, and why they didn't match (shape or color) |
-| All templates | every template scored on that screen, best first. If an unexpected popup was open, its close button (if captured) shows up here |
+| Templates | the images of the running action, the awaited ones and the popup buttons, scored on that screen, best first (the *What's on screen* tool scores all of them) |
 | Last log lines | what happened just before |
 | Traceback | only for unexpected program errors |
 
@@ -172,12 +174,18 @@ Step words (ID = image id `<action>/<name>`; a number at the end of `wait`/`tap 
 | `sleep SECONDS` | fixed pause |
 | `repeat N: STEP` | do STEP N times |
 | `while ID: STEP` | do STEP as long as ID is visible (at most 50 times) |
-| `until ID [ID...]: STEP` | do STEP until ID (or any of several) is visible, checking before every round (at most 50 times). For "claim until done": nothing if already done, an extra round if a tap was missed |
+| `until ID [ID...] [ROUNDS]: STEP` | do STEP until ID (or any of several) is visible, checking before every round (at most ROUNDS times, default 50). For "claim until done": nothing if already done, an extra round if a tap was missed |
+| `record NAME X Y W H [badge]` | read a number in that box with Windows OCR into the account's stats (`badge`: orange digits on a badge). Only when Account Stats is ticked |
 | `if ID: STEP` | do STEP once if ID is visible, otherwise skip it (e.g. press Go only with stamina left) |
 | `unless ID: STEP` | do STEP once if ID is NOT visible, otherwise skip it (e.g. attack only when a fellow stands in) |
 | `LOOP ...: STEP; STEP; ...` | a loop's body can be several steps joined with `;`; a nested loop's own body ends at the next `;` |
 
 ## Command line
-- `python -m bsm --account Slime --routine minimal_checkin` runs a routine for one account. Use `--account all` for every account.
-- `python -m bsm --account Slime --run enter_game` runs a single action or tool.
+`--account` is an instance name (Alpha, Beta, ...) or `all`.
+- `python -m bsm --account Beta --daily` runs Daily Check-In with the ticks saved in the panel.
+- `python -m bsm --account Beta --run inn` runs a single action or tool.
+- `python -m bsm --account Beta --routine start_game` runs a routine.
+- `python -m bsm --account Beta --login LABEL` switches the instance to the account with that NAME
+  in `.env` (copy `.env.example`; up to any number of slots: NAME = your label, USER = login email,
+  PASSWORD). The email and password are never logged.
 - Exit code 0 means everything passed.

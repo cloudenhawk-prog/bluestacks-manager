@@ -35,6 +35,18 @@ def ocr(image: np.ndarray) -> list[str]:
         os.unlink(path)
 
 
+def read_badge(image: np.ndarray) -> list[str]:
+    """Orange digits on a coloured badge (the Profile level): the OCR skips them as they are.
+    The digits are cut out by colour as black on white and repeated three times in a row,
+    which the OCR does read; the most common number wins."""
+    mask = cv2.inRange(cv2.cvtColor(image, cv2.COLOR_BGR2HSV), (8, 80, 150), (40, 255, 255))
+    big = cv2.resize(255 - mask, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST)
+    big = cv2.copyMakeBorder(big, 60, 60, 60, 60, cv2.BORDER_CONSTANT, value=255)
+    lines = ocr(cv2.cvtColor(np.hstack([big] * 3), cv2.COLOR_GRAY2BGR))
+    found = [n for n in (number(line) for line in lines) if n is not None]
+    return [str(max(set(found), key=found.count))] if found else lines
+
+
 def number(text: str) -> float | None:
     """The first number in a text: '23/ Demon Prince' -> 23, '27/1' -> 27, '42.67K' -> 42670."""
     m = re.search(r"(\d[\d,]*(?:\.\d+)?)\s*([KMBT])?", text.replace(" ", ""))

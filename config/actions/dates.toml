@@ -15,8 +15,7 @@ steps = [
   "tap dates/family_label",
   "wait dates/title",
   "sleep 2",
-  "unless dates/auto_on: tap 145 1710",
-  "wait dates/auto_on",
+  "until dates/auto_on: tap 130 1708; sleep 2",  # the box alone, strict; a lost tap is repeated
   "tap dates/auto_date",
   "sleep 3",
   "wait dates/results_title dates/use_item",

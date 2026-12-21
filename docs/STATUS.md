@@ -1,57 +1,49 @@
 # Status
 
-Compare against [GOAL.md](GOAL.md). Plan and open questions: [STEPS.md](STEPS.md). Daily task list: [TASKS.md](TASKS.md). How to use it: [USAGE.md](USAGE.md). How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
+Goal: [GOAL.md](GOAL.md). Next: [PLAN.md](PLAN.md). The daily flows: [TASKS.md](TASKS.md). How to use
+it: [USAGE.md](USAGE.md). How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Built
-- **Instances come from BlueStacks** (`bluestacks.conf`): every instance by its Multi-Instance Manager name (Recoil, Fire, Days, Wuwa, Kitai) with its ADB port. `accounts.json` only renames/adds. Main instance: **Fire** = `Pie64_1`, `127.0.0.1:5565`.
-- **Flows are separate routines** (buttons in order, `order = N`): **Start game** (Flow 1: boot → game → privacy popup → Notice → START) and **Dismiss popups** (Flow 2: `go_home`, close everything until Home). Later in-game flows start and end on Home.
-- **Control panel**: instance picker (remembers the last one), ADB / Android / Game lights, run timer, colored log.
-- `bsm` package in layers: device (ADB), vision (templates), session (see/wait/tap), nav (home hub), steps (built-ins), actions (interpreter), routines, recorder, ui.
-- **Actions as files** (`config/actions/*.toml`), made by recording or by hand. Built-ins: `launch`, `go_home`, `close_game`.
-- **Recorder** (*● Record action...*): name first, then a live mirror with hover coordinates.
-  - Pick the next step first (keys 1-5): Play (not recorded), Recognize screen, Tap / swipe, Tap image, Save image only. Back to Play after each recorded step.
-  - Box dialog: optional name (default `screen_N`/`button_N`), match threshold, give-up seconds, skip-if-missing.
-  - Swipes go to the end. Back, Go home, Wait..., Undo.
-  - Every step is executed while recording and only kept if it worked. Done saves the file.
-- **Images per action**: `images/<action>/<name>/`, id `<action>/<name>`. `screenshots/` is only for whole-screen reference shots.
-- **Routines as files** (`config/routines/*.toml`), edited with *Routine...*. After a failure a routine goes home and continues (needs `go_home/tab_home`).
-- **Enter Game** is the action `config/actions/enter_game.toml`: wait for Notice, tap (540, 1800), wait for START, tap it. Routine `start_game` = launch + enter_game.
-- **Matching:**
-  - grayscale shape + average-color check;
-  - per-image strictness in `images/<id>/match.toml` (UI: *Match strictness...*), defaults in settings.toml;
-  - loosening while stuck (`[matching.relax]`), with a tuning tip in the log.
-- **Failure reports** in `failures/`: where it happened, what was expected, every template's score and why it failed, the last log lines, and the screenshot.
-- **Swipe** goes all the way in a direction (repeats until the screen stops moving).
-- No per-account data: screenshots, images, actions and routines are shared.
-- CLI: `--routine NAME`, `--run ACTION|TOOL`, `--account NAME|all`.
+## Instances
+Names come from BlueStacks (Multi-Instance Manager); `config/accounts.json` can rename or add, and is
+empty now.
 
-## Verified on Fire (2026-12-19)
-- **Flow 1** from the control panel, cold start: launch → Notice → START in 54 s.
-- Privacy popup ("Your privacy is important to us!") handled by Settings → Save + Exit (all off).
-- Launch reconnects ADB while booting (BlueStacks drops the TCP connection during boot).
-- **Flow 2** popups, step by step with the same images: Play Games "Create a profile" (Not now), Offline Earnings (Claim), Congratulations (Tap to continue), 8 event/offer popups (two X styles), then Home. Tab detection checked on all six tabs.
-- **Not yet:** Flow 2 run end to end from the control panel right after Flow 1.
+| Instance | BlueStacks | ADB | Use |
+|----------|------------|-----|-----|
+| **Alpha** | Pie64_3 | 127.0.0.1:5585 | test account |
+| **Beta** | Pie64_1 | 127.0.0.1:5565 | test account (was "Fire"; all live testing so far) |
+| **Gamma** | Pie64_2 | 127.0.0.1:5575 | test account |
+| Recoil | Pie64 | 127.0.0.1:5555 | the user's high-level account: not for testing |
+| Kitai | Pie64_4 | 127.0.0.1:5595 | unused |
 
-## Verified (offline, fake device replaying screenshots/)
-- Flow 2 on the real popup screenshots in `screenshots/popups/`, in the recorded order; never taps below y=1250 except Not now.
-- `enter_game`: loading → Notice → tap → START → tap.
-- Loosening finds a degraded Notice (0.84 < 0.85) at level 1 and logs the threshold tip. A `match.toml` threshold makes it match at once. Clearing it removes the file.
-- A timeout writes a report with Where, Waiting for, scores, loosening level, log tail and screenshot.
-- Swipe repeats until the screen is still.
-- Action/routine save → load round trip. A routine stops cleanly without `go_home/tab_home`.
-- Bad step lines are rejected with clear messages.
-- **Not yet:** the Tk UI and recorder (no Tk on the dev box), and anything in the real game after START.
+## Works
+- **Daily Check-In** (`--daily`, panel): every daily flow in a fixed order ([config/daily.toml](../config/daily.toml)),
+  ticks per instance, opt-ins and warnings, best-effort shops. A failed flow is reported in
+  `runs/<time>_<instance>/` and recovered from: back to Home, then a game restart, then a reboot.
+  Every flow is timed (`summary.txt`).
+- **All daily flows** in [TASKS.md](TASKS.md) ran live on Beta. A clean test account reaches the
+  last quest chest (30 points) with the flows in the Quick preset (see PLAN.md).
+- **Account switch** (`--login NAME`): Profile > Settings > Switch Account > email login, from
+  `.env` (git-ignored, format in [.env.example](../.env.example)). It learns each account's
+  in-game name (`stats/game_names.json`) and which account is on which instance
+  (`stats/instances.json`). Proven live on Beta. Agents never read `.env` ([CLAUDE.md](../CLAUDE.md)).
+- **Account Stats**: level, gems and goblets read with Windows OCR into `stats/<instance>.json`.
+- **Speed**: [human] speed 0.6, settle 1 s, poll 0.5 s. Screenshots are raw (0.6 s instead of 1.2 s)
+  and reused for 0.4 s while nothing is tapped. A full check-in took ~50 min with failures; clean
+  it should be ~35–40 min, the Quick preset ~20–25 min.
+- **Tick boxes** (Auto, Quick, x100, Min earnings) use strict box-only images and are tapped until
+  they show ticked.
+- **Mini Games cards** are found by their title, so a new event card in front doesn't break them.
 
 ## Known gaps
-- A popup with a new kind of close button stops Flow 2 with a failure report: add its button as another `go_home/close` (X) or `go_home/dismiss` (text) image.
-- No daily actions recorded yet.
-- Two timing tests in test_steps.py fail on Windows by ~0.02 s (pre-existing).
-
-## Next
-1. Run Start game → Dismiss popups from the control panel a few times to prove Flow 2.
-2. Record the first daily action (Home → ... → Home) and build a routine from it.
-3. Tune strictness with What's on screen and the loosening tips in the log.
+- The Inn serves by hand while Auto Serve is locked (until 200 customers): slower, but works.
+- Campaign finishes in seconds: not yet confirmed that its daily quest counts.
+- Union Hall: a match by another player can pop up any time; its quest isn't reliable.
+- Comeback letter ("30 days return gift", `screenshots/popups/return_gift_30days.png`) isn't handled.
+- Stats are kept per instance, not yet per game account.
 
 ## Run
-- UI: `python -m bsm`
-- Headless: `python -m bsm --account Fire --routine start_game`, then `--routine dismiss_popups` (or `--account all`).
+- Panel: `.venv\Scripts\python.exe -m bsm`
+- One flow: `... -m bsm --account Beta --run inn`
+- Check-in: `... -m bsm --account Beta --daily`
+- Switch account: `... -m bsm --account Beta --login LABEL` (LABEL = a NAME in `.env`)
+- Tests: `.venv\Scripts\python.exe -m pytest -q` (~35 min; offline replays of `screenshots/`)

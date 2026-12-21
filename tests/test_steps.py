@@ -6,7 +6,7 @@ import pytest
 from conftest import FakeDevice, add_template, noise, screen
 
 from bsm.actions import parse
-from bsm.session import StepFailed
+from bsm.session import Session, StepFailed
 
 BUTTON = noise(160, 80, seed=11)
 OTHER = noise(160, 80, seed=12)
@@ -145,7 +145,8 @@ def test_tap_template_waits_until_it_appears(make_session, button):
     assert d.taps == [(480, 1040)]
 
 
-def test_tap_template_gives_up_after_its_own_timeout(make_session, button):
+def test_tap_template_gives_up_after_its_own_timeout(make_session, button, monkeypatch):
+    monkeypatch.setattr(Session, "write_report", lambda self, *a, **k: None)  # time the wait only
     start = time.monotonic()
     with pytest.raises(StepFailed, match="Timed out after 0s"):
         parse("tap buttons/ok 0.3")(make_session(FakeDevice(screen())))
@@ -172,7 +173,8 @@ def test_wait_returns_the_first_visible_in_order(make_session, button):
     assert any("Found buttons/other" in line for line in s.history)
 
 
-def test_wait_timeout_in_seconds(make_session, button):
+def test_wait_timeout_in_seconds(make_session, button, monkeypatch):
+    monkeypatch.setattr(Session, "write_report", lambda self, *a, **k: None)  # time the wait only
     s = make_session(FakeDevice(screen()))
     start = time.monotonic()
     with pytest.raises(StepFailed, match="0s waiting for buttons/ok"):

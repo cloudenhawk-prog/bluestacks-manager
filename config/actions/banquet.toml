@@ -10,7 +10,8 @@
 # - With the free seats used (Gift Money 0/n), Take Seat instead opens "Choose A Gift" with Take
 #   Seat buttons that cost gems / items (screenshots/banquet/paid_gifts.png): only its X is
 #   pressed, never a Take Seat in it.
-# - Then back out until the Banquet screen shows.
+# - Then back out until the Banquet screen shows. The Attend list ignores the back key: closed
+#   with its X (screenshots/banquet/attend_list_stuck.png).
 # - Both "Choose A Gift" dialogs show our goblets: Premium (purple) n/1 and Deluxe (gold) n/1. They
 #   are never used; the counts are recorded once per run when stats are recorded (account_stats).
 # Each attended banquet gives about 160 banquet coins (the Banquet Shop buys cost 600 a day).
@@ -23,36 +24,36 @@ steps = [
   "wait banquet/title",
   "sleep 2",
   "if banquet/attend: tap banquet/attend; sleep 3",
-  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/join: tap banquet/join; wait banquet/quick_off banquet/quick_on 15; sleep 1",  # the party screen loads slowly
   "if banquet/quick_off: tap banquet/quick_off; sleep 2",
   "if banquet/gift_money: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 810 696; sleep 2",
   "if banquet/quick_on: tap banquet/take_seat",
   "tap? go_home/dismiss 4",
   "if banquet/gift_title: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 898 466; sleep 1",
-  "until banquet/title: back; sleep 1",
+  "until banquet/title: back; sleep 1; if banquet/list_title: tap 975 326; sleep 1",  # the Attend list ignores back: its X
   "if banquet/attend: tap banquet/attend; sleep 3",
-  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/join: tap banquet/join; wait banquet/quick_off banquet/quick_on 15; sleep 1",  # the party screen loads slowly
   "if banquet/quick_off: tap banquet/quick_off; sleep 2",
   "if banquet/gift_money: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 810 696; sleep 2",
   "if banquet/quick_on: tap banquet/take_seat",
   "tap? go_home/dismiss 4",
   "if banquet/gift_title: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 898 466; sleep 1",
-  "until banquet/title: back; sleep 1",
+  "until banquet/title: back; sleep 1; if banquet/list_title: tap 975 326; sleep 1",  # the Attend list ignores back: its X
   "if banquet/attend: tap banquet/attend; sleep 3",
-  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/join: tap banquet/join; wait banquet/quick_off banquet/quick_on 15; sleep 1",  # the party screen loads slowly
   "if banquet/quick_off: tap banquet/quick_off; sleep 2",
   "if banquet/gift_money: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 810 696; sleep 2",
   "if banquet/quick_on: tap banquet/take_seat",
   "tap? go_home/dismiss 4",
   "if banquet/gift_title: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 898 466; sleep 1",
-  "until banquet/title: back; sleep 1",
+  "until banquet/title: back; sleep 1; if banquet/list_title: tap 975 326; sleep 1",  # the Attend list ignores back: its X
   "if banquet/attend: tap banquet/attend; sleep 3",
-  "if banquet/join: tap banquet/join; sleep 3",
+  "if banquet/join: tap banquet/join; wait banquet/quick_off banquet/quick_on 15; sleep 1",  # the party screen loads slowly
   "if banquet/quick_off: tap banquet/quick_off; sleep 2",
   "if banquet/gift_money: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 810 696; sleep 2",
   "if banquet/quick_on: tap banquet/take_seat",
   "tap? go_home/dismiss 4",
   "if banquet/gift_title: record goblets_premium 700 985 220 60; record goblets_deluxe 700 1183 220 60; tap 898 466; sleep 1",
-  "until banquet/title: back; sleep 1",
+  "until banquet/title: back; sleep 1; if banquet/list_title: tap 975 326; sleep 1",  # the Attend list ignores back: its X
   "tab drakenberg",
 ]

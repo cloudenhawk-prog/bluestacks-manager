@@ -15,7 +15,7 @@
 #   backed out to Home, never a game restart or reboot (unless Home itself can't be reached).
 label = "Daily Check-In"
 
-start = ["launch", "enter_game", "go_home"]
+start = ["launch", "enter_game", "go_home", "settle_home"]
 
 # Shops: skipped quickly when anything goes wrong (see best_effort above).
 best_effort = ["item_shop_trading_post", "item_shop_drakenberg", "item_shop_banquet", "fishing_pearl",

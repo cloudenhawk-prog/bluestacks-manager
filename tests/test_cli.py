@@ -25,7 +25,7 @@ def test_needs_routine_or_run(monkeypatch, calls, capsys):
     with pytest.raises(SystemExit) as exit:
         main(monkeypatch, "--account", "all")
     assert exit.value.code == 2
-    assert "one of --routine, --run or --daily" in capsys.readouterr().err
+    assert "one of --routine, --run, --daily or --login" in capsys.readouterr().err
 
 
 def test_not_both(monkeypatch, calls):
