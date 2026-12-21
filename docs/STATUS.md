@@ -16,6 +16,10 @@ empty now.
 | Kitai | Pie64_4 | 127.0.0.1:5595 | unused |
 
 ## Works
+- **Panel** (`python -m bsm`): a card per instance (online, account, stats, check-in progress,
+  Check-In / Abort), Check-In on all idle, Abort all. For the picked instance: Log in (account
+  from `.env`), the Quick / Full preset or own ticks, the queue with live status, its own log,
+  Run one. Instances run in parallel. Details: [PLAN.md](PLAN.md).
 - **Daily Check-In** (`--daily`, panel): every daily flow in a fixed order ([config/daily.toml](../config/daily.toml)),
   ticks per instance, opt-ins and warnings, best-effort shops. A failed flow is reported in
   `runs/<time>_<instance>/` and recovered from: back to Home, then a game restart, then a reboot.
@@ -42,7 +46,7 @@ empty now.
 - Stats are kept per instance, not yet per game account.
 
 ## Run
-- Panel: `.venv\Scripts\python.exe -m bsm`
+- Panel: `.venv\Scripts\python.exe -m bsm` (shown instances: `[panel] instances` in settings.toml)
 - One flow: `... -m bsm --account Beta --run inn`
 - Check-in: `... -m bsm --account Beta --daily`
 - Switch account: `... -m bsm --account Beta --login LABEL` (LABEL = a NAME in `.env`)

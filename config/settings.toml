@@ -7,6 +7,11 @@ adb = 'C:\Program Files\BlueStacks_nxt\HD-Adb.exe'
 # config/accounts.json only needs entries to rename an instance or add one not listed here.
 conf = 'C:\ProgramData\BlueStacks_nxt\bluestacks.conf'
 
+[panel]
+# The instances the panel shows, in this order (names as in the Multi-Instance Manager).
+# Empty: every BlueStacks instance.
+instances = ["Alpha", "Beta", "Gamma"]
+
 [game]
 package = "com.iskslowtest.mislen"
 

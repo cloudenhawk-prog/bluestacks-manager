@@ -1,6 +1,7 @@
 import json
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -10,11 +11,11 @@ from collections.abc import Callable
 from tkinter import font, messagebox, simpledialog, ttk
 from pathlib import Path
 
-from . import vision
+from . import login, secrets, vision
 from .actions import Action, load_actions
-from .config import FAILURES, ROOT, Account, load_accounts, load_settings, to_name
-from .daily import (DONE, FAILED, NOT_RUN, RUNNING, RUNS, SKIPPED, WAITING, load_choices, load_plan, run_daily,
-                    save_choices)
+from .config import FAILURES, ROOT, Account, load_accounts, load_settings, read_toml, to_name
+from .daily import (DONE, FAILED, NOT_RUN, RUNNING, RUNS, SKIPPED, WAITING, Plan, load_choices, load_plan,
+                    run_daily, save_choices)
 from .device import Device
 from .recorder import Recorder
 from .routines import Routine, load_routines, run, run_routine, save_routine
@@ -22,7 +23,7 @@ from .session import Session
 from .steps import TOOLS, label
 
 STATE_FILE = ROOT / ".bsm-ui.json"  # last picked instance; gitignored
-STATUS_EVERY = 4000  # ms between instance status checks
+STATUS_EVERY = 5000  # ms between instance status checks
 
 # Log line -> tag (first match wins).
 LOG_TAGS = [("FAILED", "bad"), ("ERROR", "bad"), ("Action failed", "bad"), ("Rebooting", "bad"),
@@ -65,23 +66,6 @@ def stats_line(account: str) -> str:
     newest = max(v["at"] for v in data.values())
     when = datetime.fromisoformat(newest).strftime("%b %d %H:%M")
     return " · " + " · ".join(parts) + f"  ({when})"
-
-class QueueWriter:
-    """Sends print() output from worker threads to the UI log."""
-
-    def __init__(self, events: queue.Queue, original):
-        self.events = events
-        self.original = original
-
-    def write(self, text: str) -> None:
-        self.events.put(("log", text))
-        if self.original:
-            self.original.write(text)
-
-    def flush(self) -> None:
-        if self.original:
-            self.original.flush()
-
 
 class RoutineDialog(tk.Toplevel):
     """Put actions in order and save them as config/routines/<name>.toml.
@@ -317,6 +301,8 @@ def apply_theme(root: tk.Tk) -> dict[str, font.Font]:
     st.map("Accent.TButton", background=[("disabled", LINE), ("active", ACCENT_HI)],
            foreground=[("disabled", MUTED)])
     st.configure("Small.TButton", padding=(8, 2))
+    st.configure("Card.Horizontal.TProgressbar", background=ACCENT, troughcolor=BG, bordercolor=CARD,
+                 lightcolor=ACCENT, darkcolor=ACCENT, thickness=6)
     st.configure("Danger.TButton", background=CARD, foreground=BAD)
     st.map("Danger.TButton", background=[("disabled", PANEL), ("active", LINE)], foreground=[("disabled", MUTED)])
     st.configure("TMenubutton", background=CARD, foreground=TEXT, bordercolor=LINE, padding=(12, 6), arrowcolor=TEXT)
@@ -340,28 +326,117 @@ def apply_theme(root: tk.Tk) -> dict[str, font.Font]:
 
 # -- panel ----------------------------------------------------------------------
 
+LOG_LINES = 4000  # per instance, kept for when it's selected again
+LINE_START = re.compile(r"^\d\d:\d\d:\d\d \[([^\]]+)\] ")
+
+
+def shown_accounts() -> list[Account]:
+    """The instances in [panel] instances (settings.toml), in that order; empty: all."""
+    accounts = load_accounts()
+    wanted = read_toml("settings.toml").get("panel", {}).get("instances", [])
+    if not wanted:
+        return accounts
+    by_name = {a.name.casefold(): a for a in accounts}
+    return [by_name[n.casefold()] for n in wanted if n.casefold() in by_name] or accounts
+
+
+def duration(seconds: float) -> str:
+    return f"{seconds // 60:.0f}:{seconds % 60:02.0f}"
+
+
+class Instance:
+    """One BlueStacks instance in the panel: what runs on it, its check-in progress and log."""
+
+    def __init__(self, account: Account, plan: Plan | None):
+        self.account = account
+        self.name = account.name
+        self.cancel = threading.Event()
+        self.job = ""  # what runs now; "" = idle
+        self.started = 0.0
+        self.took = 0.0  # length of the last job
+        self.stopping = False
+        self.daily = False  # the job is a check-in
+        self.choices = load_choices(self.name, plan) if plan else {}
+        self.status: dict[str, str] = {}  # flow -> check-in state of the current / last run
+        self.since: dict[str, float] = {}  # flow -> when it started
+        self.seconds: dict[str, float] = {}  # flow -> how long it took
+        self.log: list[tuple[str, str | tuple]] = []
+        self.lights: dict[str, bool] = {}
+        self.last_run: Path | None = None
+        self.result = ""  # one line about the last job
+
+    @property
+    def busy(self) -> bool:
+        return bool(self.job)
+
+    def online(self) -> str:
+        if not self.lights:
+            return "checking…"
+        if self.lights.get("Game"):
+            return "game running"
+        if self.lights.get("Android"):
+            return "online, game closed"
+        if self.lights.get("BlueStacks"):
+            return "starting"
+        return "offline"
+
+    def queue(self) -> list[str]:
+        """The ticked flows in run order (the check-in's queue), Start first."""
+        return [f for f in self.status if self.status[f] != SKIPPED]
+
+    def progress(self) -> tuple[int, int, str]:
+        """(finished, total, the flow running now) of the current / last check-in."""
+        queue = self.queue()
+        finished = sum(self.status[f] in (DONE, FAILED) for f in queue)
+        running = next((f for f in queue if self.status[f] == RUNNING), "")
+        return finished, len(queue), running
+
+
+class QueueWriter:
+    """print() from any thread -> whole lines into the UI queue, tagged with the instance whose
+    worker printed them (or whose name starts the line)."""
+
+    def __init__(self, events: queue.Queue, original, owners: dict[int, str]):
+        self.events = events
+        self.original = original
+        self.owners = owners  # thread id -> instance name
+        self.partial: dict[int, str] = {}
+
+    def write(self, text: str) -> None:
+        if self.original:
+            self.original.write(text)
+        me = threading.get_ident()
+        text = self.partial.pop(me, "") + text
+        *lines, rest = text.split("\n")
+        if rest:
+            self.partial[me] = rest
+        for line in lines:
+            m = LINE_START.match(line)
+            owner = m.group(1) if m else self.owners.get(me, "")
+            self.events.put(("log", (owner, line + "\n")))
+
+    def flush(self) -> None:
+        if self.original:
+            self.original.flush()
+
 
 class App(tk.Tk):
-    """Daily Check-In first: the instance, its checklist of flows (ticks remembered per
-    instance) with live status, and the log. Single flows and tools are one click away."""
+    """Every instance at once: a card each (online?, account, check-in progress, Run / Abort),
+    and for the picked one its account switch, check-in checklist (preset + ticks, the queue
+    with live status) and log. Each instance runs on its own worker; any number at once."""
 
     def __init__(self):
         super().__init__()
         self.title("BlueStacks Manager")
-        self.geometry("1180x800")
-        self.minsize(980, 640)
+        self.geometry("1480x880")
+        self.minsize(1180, 680)
         self.fonts = apply_theme(self)
-
-        self.accounts = load_accounts()
         self.events: queue.Queue = queue.Queue()
-        self.cancel = threading.Event()
-        self.busy_widgets: list[tk.Widget] = []
-        self.started = 0.0
-        self.running = ""
-        self.last_run: Path | None = None
-        sys.stdout = QueueWriter(self.events, sys.stdout)
+        self.owners: dict[int, str] = {}
+        sys.stdout = QueueWriter(self.events, sys.stdout, self.owners)
 
-        if not self.accounts:
+        accounts = shown_accounts()
+        if not accounts:
             messagebox.showerror(
                 "No instances",
                 "No BlueStacks instances found. Check [bluestacks] conf in config/settings.toml, "
@@ -369,24 +444,42 @@ class App(tk.Tk):
             )
             self.destroy()
             return
+        try:
+            self.plan: Plan | None = load_plan()
+            self.actions = load_actions()
+            self.plan_error = ""
+        except ValueError as error:
+            self.plan, self.actions, self.plan_error = None, {}, str(error)
+        self.instances = {a.name: Instance(a, self.plan) for a in accounts}
+        last = load_ui_state().get("account")
+        self.selected = last if last in self.instances else next(iter(self.instances))
+        self.cards: dict[str, dict] = {}
+        self.rows: dict[str, dict] = {}
+        self.probing = False
 
         self.build_header()
         body = ttk.Frame(self, style="Bg.TFrame", padding=(16, 0, 16, 16))
         body.pack(fill="both", expand=True)
-        body.columnconfigure(0, weight=0, minsize=430)
-        body.columnconfigure(1, weight=1)
+        body.columnconfigure(0, minsize=330)
+        body.columnconfigure(1, minsize=420)
+        body.columnconfigure(2, weight=1)
         body.rowconfigure(0, weight=1)
+        self.cards_box = ttk.Frame(body, style="Bg.TFrame")
+        self.cards_box.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
         self.daily_card = ttk.Frame(body, padding=16)
-        self.daily_card.grid(row=0, column=0, sticky="nsew", padx=(0, 16))
+        self.daily_card.grid(row=0, column=1, sticky="nsew", padx=(0, 14))
         right = ttk.Frame(body, padding=16)
-        right.grid(row=0, column=1, sticky="nsew")
+        right.grid(row=0, column=2, sticky="nsew")
+        for inst in self.instances.values():
+            self.build_card(inst)
         self.build_daily()
         self.build_right(right)
+        self.select(self.selected)
 
-        self.after(100, self.poll)
-        self.after(200, self.check_status)
+        self.after(150, self.poll)
+        self.after(300, self.check_status)
 
-    # -- layout ----------------------------------------------------------------
+    # -- header ----------------------------------------------------------------
 
     def build_header(self) -> None:
         head = ttk.Frame(self, style="Bg.TFrame", padding=(16, 14))
@@ -400,71 +493,133 @@ class App(tk.Tk):
         menu.add_command(label="Match strictness...", command=lambda: StrictnessDialog(self))
         menu.add_separator()
         for name, fn in TOOLS.items():
-            menu.add_command(label=label(name), command=lambda n=name, fn=fn: self.start(label(n), fn))
+            menu.add_command(label=label(name), command=lambda n=name, fn=fn: self.start(self.current(), label(n), fn))
         menu.add_separator()
         menu.add_command(label="Open runs folder", command=lambda: open_folder(RUNS))
         menu.add_command(label="Open failures folder", command=lambda: open_folder(FAILURES))
         tools["menu"] = menu
         tools.pack(side="right")
-        self.busy_widgets.append(tools)
+        ttk.Button(head, text="■  Abort all", style="Danger.TButton", command=self.abort_all).pack(
+            side="right", padx=(0, 12))
+        ttk.Button(head, text="▶  Check-In on all idle", command=self.daily_all).pack(side="right", padx=(0, 8))
 
-        box = ttk.Frame(head, style="Bg.TFrame")
-        box.pack(side="right", padx=(0, 24))
-        names = [a.name for a in self.accounts]
-        last = load_ui_state().get("account")
-        self.account_var = tk.StringVar(value=last if last in names else names[0])
-        combo = ttk.Combobox(box, textvariable=self.account_var, values=names, state="readonly", width=12,
-                             font=self.fonts["head"])
-        combo.pack(side="left")
-        combo.bind("<<ComboboxSelected>>", lambda _: self.account_changed())
-        self.busy_widgets.append(combo)
-        self.details = ttk.Label(box, style="BgMuted.TLabel")
-        self.details.pack(side="left", padx=(10, 14))
-        self.lights: dict[str, tk.Label] = {}
-        for key in ("BlueStacks", "ADB", "Android", "Game"):
-            dot = tk.Label(box, text="●", fg=LINE, bg=BG, font=self.fonts["icon"])
-            dot.pack(side="left")
-            ttk.Label(box, text=key, style="BgMuted.TLabel").pack(side="left", padx=(2, 10))
-            self.lights[key] = dot
-        self.update_details()
+    # -- instance cards --------------------------------------------------------
+
+    def build_card(self, inst: Instance) -> None:
+        card = tk.Frame(self.cards_box, bg=CARD, highlightthickness=2, highlightbackground=CARD, padx=12, pady=10,
+                        cursor="hand2")
+        card.pack(fill="x", pady=(0, 10))
+        top = tk.Frame(card, bg=CARD)
+        top.pack(fill="x")
+        dot = tk.Label(top, text="●", fg=LINE, bg=CARD, font=self.fonts["icon"])
+        dot.pack(side="left")
+        tk.Label(top, text=inst.name, bg=CARD, fg=TEXT, font=self.fonts["big"]).pack(side="left", padx=(4, 0))
+        state = tk.Label(top, text="checking…", bg=CARD, fg=MUTED)
+        state.pack(side="right")
+        account = tk.Label(card, bg=CARD, fg=TEXT, anchor="w", justify="left")
+        account.pack(fill="x", pady=(6, 0))
+        job = tk.Label(card, bg=CARD, fg=MUTED, anchor="w", justify="left", wraplength=290)
+        job.pack(fill="x", pady=(2, 4))
+        bar = ttk.Progressbar(card, style="Card.Horizontal.TProgressbar", maximum=1, value=0)
+        buttons = tk.Frame(card, bg=CARD)
+        buttons.pack(fill="x", pady=(4, 0))
+        run = ttk.Button(buttons, text="▶  Check-In", style="Small.TButton", command=lambda: self.start_daily(inst))
+        run.pack(side="left")
+        abort = ttk.Button(buttons, text="■  Abort", style="Danger.TButton", command=lambda: self.abort(inst))
+        abort.pack(side="right")
+        for widget in (card, top, dot, state, account, job):
+            widget.bind("<Button-1>", lambda _, n=inst.name: self.select(n))
+        self.cards[inst.name] = {"frame": card, "dot": dot, "state": state, "account": account, "job": job,
+                                 "bar": bar, "run": run, "abort": abort}
+        self.refresh_card(inst)
+
+    def refresh_card(self, inst: Instance) -> None:
+        c = self.cards[inst.name]
+        c["frame"].configure(highlightbackground=ACCENT if inst.name == self.selected else CARD)
+        online = inst.online()
+        color = GOOD if inst.lights.get("Game") else WARN if inst.lights.get("BlueStacks") else (
+            BAD if inst.lights else LINE)
+        c["dot"].configure(fg=ACCENT if inst.busy else color)
+        if inst.busy:
+            c["state"].configure(text="stopping…" if inst.stopping else "running", fg=ACCENT)
+        else:
+            c["state"].configure(text=online, fg=MUTED)
+        c["account"].configure(text=account_line(inst.name))
+        finished, total, running = inst.progress()
+        if inst.busy:
+            took = duration(time.monotonic() - inst.started)
+            if inst.daily and total:
+                now = f" · {self.flow_label(running)} {duration(time.monotonic() - inst.since.get(running, 0))}" \
+                    if running else ""
+                text = f"{inst.job}: {finished}/{total}{now} · {took}"
+            else:
+                text = f"{inst.job} · {took}"
+            c["job"].configure(text=text, fg=ACCENT_HI)
+        else:
+            c["job"].configure(text=inst.result or "Idle", fg=MUTED)
+        if inst.daily and total:  # a check-in running or just finished: its progress
+            c["bar"].configure(maximum=total, value=finished)
+            if not c["bar"].winfo_ismapped():
+                c["bar"].pack(fill="x", pady=(0, 4), before=c["run"].master)
+        elif c["bar"].winfo_ismapped():
+            c["bar"].pack_forget()
+        c["run"].state(["disabled"] if inst.busy or not self.plan else ["!disabled"])
+        c["abort"].state(["!disabled"] if inst.busy and not inst.stopping else ["disabled"])
+
+    def flow_label(self, flow: str) -> str:
+        return "Start" if flow == "start" else self.actions[flow].label if flow in self.actions else flow
+
+    def current(self) -> Instance:
+        return self.instances[self.selected]
+
+    def select(self, name: str) -> None:
+        self.selected = name
+        save_ui_state(account=name)
+        for inst in self.instances.values():
+            self.refresh_card(inst)
+        inst = self.current()
+        self.detail_title.configure(text=inst.name)
+        self.detail_info.configure(text=f"{inst.account.instance} · {inst.account.device}")
+        self.show_lights(inst)
+        self.fill_logins()
+        self.show_checklist(inst)
+        self.show_log(inst)
+        self.refresh_controls()
+
+    # -- check-in checklist (the picked instance) ------------------------------
 
     def build_daily(self) -> None:
         card = self.daily_card
-        for child in card.winfo_children():
-            child.destroy()
-        self.rows: dict[str, dict] = {}
-        try:
-            self.plan = load_plan()
-            self.actions = load_actions()
-        except ValueError as error:
-            ttk.Label(card, text=f"Config error: {error}", foreground=BAD, wraplength=380).pack(anchor="w")
-            self.plan = None
+        if not self.plan:
+            ttk.Label(card, text=f"Config error: {self.plan_error}", foreground=BAD, wraplength=380).pack(anchor="w")
             return
-
         top = ttk.Frame(card)
         top.pack(fill="x")
         ttk.Label(top, text=self.plan.label, style="Head.TLabel").pack(side="left")
         self.daily_summary = ttk.Label(top, style="Muted.TLabel")
         self.daily_summary.pack(side="right")
 
-        run = ttk.Frame(card)
-        run.pack(fill="x", pady=(12, 10))
-        self.run_daily_button = ttk.Button(run, text="▶  Run Daily Check-In", style="Accent.TButton",
-                                           command=self.start_daily)
-        self.run_daily_button.pack(side="left", fill="x", expand=True)
-        self.busy_widgets.append(self.run_daily_button)
-
-        picks = ttk.Frame(card)
-        picks.pack(fill="x", pady=(0, 6))
-        for text, how in (("All", "all"), ("None", "none"), ("Defaults", "defaults")):
-            b = ttk.Button(picks, text=text, style="Small.TButton", command=lambda h=how: self.set_all(h))
-            b.pack(side="left", padx=(0, 6))
-            self.busy_widgets.append(b)
-        self.open_run = ttk.Button(picks, text="Last run folder", style="Small.TButton",
-                                   command=lambda: open_folder(self.last_run or RUNS))
+        pick = ttk.Frame(card)
+        pick.pack(fill="x", pady=(12, 8))
+        ttk.Label(pick, text="Preset").pack(side="left")
+        self.preset_var = tk.StringVar()
+        self.preset_combo = ttk.Combobox(pick, textvariable=self.preset_var, state="readonly", width=18,
+                                         values=[*self.plan.presets, "Custom"])
+        self.preset_combo.pack(side="left", padx=(8, 0))
+        self.preset_combo.bind("<<ComboboxSelected>>", lambda _: self.preset_picked())
+        self.open_run = ttk.Button(pick, text="Last run folder", style="Small.TButton",
+                                   command=lambda: open_folder(self.current().last_run or RUNS))
         self.open_run.pack(side="right")
 
-        # scrollable checklist
+        run = ttk.Frame(card)
+        run.pack(fill="x", pady=(0, 10))
+        self.run_daily_button = ttk.Button(run, text="▶  Run Check-In", style="Accent.TButton",
+                                           command=lambda: self.start_daily(self.current()))
+        self.run_daily_button.pack(side="left", fill="x", expand=True)
+        self.abort_button = ttk.Button(run, text="■  Abort", style="Danger.TButton",
+                                       command=lambda: self.abort(self.current()))
+        self.abort_button.pack(side="left", padx=(8, 0), ipady=4)
+
         holder = ttk.Frame(card)
         holder.pack(fill="both", expand=True)
         canvas = tk.Canvas(holder, bg=PANEL, highlightthickness=0, bd=0)
@@ -479,12 +634,9 @@ class App(tk.Tk):
         wheel = lambda e: canvas.yview_scroll(-1 if e.delta > 0 else 1, "units")  # noqa: E731
         canvas.bind("<Enter>", lambda _: canvas.bind_all("<MouseWheel>", wheel))
         canvas.bind("<Leave>", lambda _: canvas.unbind_all("<MouseWheel>"))
-
-        self.choices = load_choices(self.account_var.get(), self.plan)
         self.add_group(inner, "Start", [("start", "Start game · enter · close popups", None)])
         for group, flows in self.plan.groups:
             self.add_group(inner, group, [(f, self.actions[f].label, f) for f in flows])
-        self.refresh_summary()
 
     def add_group(self, parent: ttk.Frame, title: str, flows: list[tuple[str, str, str | None]]) -> None:
         ttk.Label(parent, text=title.upper(), style="Group.TLabel").pack(anchor="w", pady=(12, 2))
@@ -494,14 +646,14 @@ class App(tk.Tk):
             icon = tk.Label(row, text=ICON[WAITING][0], fg=ICON[WAITING][1], bg=PANEL, font=self.fonts["icon"],
                             width=2)
             icon.pack(side="left")
+            check = None
             if flow is None:  # Start: always runs
                 ttk.Label(row, text=text).pack(side="left", padx=(4, 0))
                 var = None
             else:
-                var = tk.BooleanVar(value=self.choices.get(flow, True))
+                var = tk.BooleanVar()
                 check = ttk.Checkbutton(row, text=text, variable=var, command=self.ticks_changed)
                 check.pack(side="left")
-                self.busy_widgets.append(check)
                 note = self.plan.note(flow)
                 if note:
                     opt = flow in self.plan.opt_in
@@ -509,28 +661,108 @@ class App(tk.Tk):
                               style="Warn.TLabel" if opt else "Muted.TLabel").pack(side="left", padx=(8, 0))
             took = ttk.Label(row, style="Muted.TLabel")
             took.pack(side="right")
-            self.rows[key] = {"icon": icon, "var": var, "took": took, "since": 0.0}
+            self.rows[key] = {"icon": icon, "var": var, "check": check, "took": took}
+
+    def show_checklist(self, inst: Instance) -> None:
+        if not self.plan:
+            return
+        for flow, row in self.rows.items():
+            if row["var"] is not None:
+                row["var"].set(inst.choices.get(flow, False))
+            self.show_flow(inst, flow)
+        self.preset_var.set(self.plan.preset_of(inst.choices) or "Custom")
+        self.refresh_summary()
+
+    def show_flow(self, inst: Instance, flow: str) -> None:
+        row = self.rows.get(flow)
+        if not row:
+            return
+        status = inst.status.get(flow)
+        if status is None:  # no run yet: show the ticks as the queue to come
+            status = WAITING if flow == "start" or inst.choices.get(flow) else SKIPPED
+        text, color = ICON[status]
+        row["icon"].configure(text=text, fg=color)
+        if status == RUNNING:
+            row["took"].configure(text=duration(time.monotonic() - inst.since.get(flow, time.monotonic())),
+                                  foreground=ACCENT_HI)
+        elif flow in inst.seconds and status in (DONE, FAILED):
+            row["took"].configure(text=("failed · " if status == FAILED else "") + duration(inst.seconds[flow]),
+                                  foreground=BAD if status == FAILED else MUTED)
+        else:
+            row["took"].configure(text="")
+
+    def ticks_changed(self) -> None:
+        inst = self.current()
+        inst.choices = {f: bool(r["var"].get()) for f, r in self.rows.items() if r["var"] is not None}
+        save_choices(inst.name, inst.choices)
+        if not inst.busy:
+            inst.status.clear()
+            inst.seconds.clear()
+            inst.result = ""
+        self.show_checklist(inst)
+        self.refresh_card(inst)
+
+    def preset_picked(self) -> None:
+        name = self.preset_var.get()
+        if name in self.plan.presets:
+            for flow, on in self.plan.preset_choices(name).items():
+                self.rows[flow]["var"].set(on)
+            self.ticks_changed()
+        else:  # Custom: keep the ticks
+            self.preset_var.set(self.plan.preset_of(self.current().choices) or "Custom")
+
+    def refresh_summary(self) -> None:
+        inst = self.current()
+        on = sum(inst.choices.values())
+        finished, total, _ = inst.progress()
+        if inst.status:
+            failed = sum(s == FAILED for s in inst.status.values())
+            self.daily_summary.configure(
+                text=f"{finished} of {total} finished" + (f" · {failed} failed" if failed else ""))
+        else:
+            self.daily_summary.configure(text=f"{on} of {len(inst.choices)} flows ticked")
+
+    # -- right: account, run one, log ------------------------------------------
 
     def build_right(self, right: ttk.Frame) -> None:
+        top = ttk.Frame(right)
+        top.pack(fill="x")
+        self.detail_title = ttk.Label(top, style="Head.TLabel")
+        self.detail_title.pack(side="left")
+        self.detail_info = ttk.Label(top, style="Muted.TLabel")
+        self.detail_info.pack(side="left", padx=(10, 0))
+        self.lights: dict[str, tk.Label] = {}
+        for key in ("Game", "Android", "ADB", "BlueStacks"):
+            ttk.Label(top, text=key, style="Muted.TLabel").pack(side="right", padx=(2, 10))
+            dot = tk.Label(top, text="●", fg=LINE, bg=PANEL, font=self.fonts["icon"])
+            dot.pack(side="right")
+            self.lights[key] = dot
+
+        acc = ttk.Frame(right)
+        acc.pack(fill="x", pady=(14, 0))
+        ttk.Label(acc, text="Account").pack(side="left")
+        self.login_var = tk.StringVar()
+        self.login_combo = ttk.Combobox(acc, textvariable=self.login_var, state="readonly", width=24)
+        self.login_combo.pack(side="left", padx=(8, 8))
+        self.login_button = ttk.Button(acc, text="Log in", command=self.start_login)
+        self.login_button.pack(side="left")
+        self.account_now = ttk.Label(right, style="Muted.TLabel")
+        self.account_now.pack(fill="x", pady=(4, 0))
+
         one = ttk.Frame(right)
-        one.pack(fill="x")
-        ttk.Label(one, text="Run one", style="Head.TLabel").pack(side="left")
+        one.pack(fill="x", pady=(14, 0))
+        ttk.Label(one, text="Run one").pack(side="left")
         self.one_var = tk.StringVar()
-        self.one_combo = ttk.Combobox(one, textvariable=self.one_var, state="readonly", width=34)
-        self.one_combo.pack(side="left", padx=(12, 8))
+        self.one_combo = ttk.Combobox(one, textvariable=self.one_var, state="readonly", width=30)
+        self.one_combo.pack(side="left", padx=(8, 8))
         self.one_button = ttk.Button(one, text="Run", command=self.start_one)
         self.one_button.pack(side="left")
-        self.busy_widgets += [self.one_combo, self.one_button]
         self.fill_one()
 
         bar = ttk.Frame(right)
-        bar.pack(fill="x", pady=(14, 8))
-        self.status = ttk.Label(bar, text="Idle", style="Muted.TLabel")
-        self.status.pack(side="left")
+        bar.pack(fill="x", pady=(14, 6))
+        ttk.Label(bar, text="Log", style="Muted.TLabel").pack(side="left")
         ttk.Button(bar, text="Clear log", style="Small.TButton", command=self.clear_log).pack(side="right")
-        self.stop_button = ttk.Button(bar, text="■  Stop", style="Danger.TButton", command=self.cancel_run,
-                                      state="disabled")
-        self.stop_button.pack(side="right", padx=8)
 
         frame = tk.Frame(right, bg=BG, highlightthickness=1, highlightbackground=LINE)
         frame.pack(fill="both", expand=True)
@@ -544,6 +776,21 @@ class App(tk.Tk):
         self.log.tag_configure("good", foreground=GOOD)
         self.log.tag_configure("head", foreground=ACCENT_HI, font=(self.fonts["mono"].actual("family"), 9, "bold"))
         self.log.tag_configure("muted", foreground=MUTED)
+
+    def fill_logins(self) -> None:
+        """The account labels in .env (never their email or password)."""
+        names = secrets.names()
+        self.login_combo.configure(values=names or ["(no accounts in .env: see .env.example)"])
+        last = login.last_accounts().get(self.selected, {})
+        if last.get("label") in names:
+            self.login_var.set(last["label"])
+        elif self.login_var.get() not in names:
+            self.login_var.set(names[0] if names else "")
+        if last:
+            game = f" (in game: {last['game_name']})" if last.get("game_name") else ""
+            self.account_now.configure(text=f"Logged in: {last['label']}{game} · since {last['at']}")
+        else:
+            self.account_now.configure(text="Logged in: not known yet (log in once from here)")
 
     def fill_one(self) -> None:
         """Every action, then every routine, by label."""
@@ -561,134 +808,141 @@ class App(tk.Tk):
         if self.one_var.get() not in self.one_items:
             self.one_var.set(next(iter(self.one_items), ""))
 
-    # -- ticks -----------------------------------------------------------------
+    def show_lights(self, inst: Instance) -> None:
+        for key, dot in self.lights.items():
+            on = inst.lights.get(key)
+            dot.configure(fg=LINE if on is None else GOOD if on else BAD)
 
-    def ticks_changed(self) -> None:
-        self.choices = {f: bool(r["var"].get()) for f, r in self.rows.items() if r["var"] is not None}
-        save_choices(self.account_var.get(), self.choices)
-        self.refresh_summary()
+    def show_log(self, inst: Instance) -> None:
+        self.log.configure(state="normal")
+        self.log.delete("1.0", "end")
+        for text, tag in inst.log:
+            self.log.insert("end", text, tag)
+        self.log.see("end")
+        self.log.configure(state="disabled")
 
-    def set_all(self, how: str) -> None:
-        for flow, row in self.rows.items():
-            if row["var"] is not None:
-                row["var"].set(how == "all" or (how == "defaults" and flow not in self.plan.opt_in))
-        self.ticks_changed()
+    def add_log(self, name: str, text: str) -> None:
+        inst = self.instances.get(name) or self.current()
+        tag = next((t for key, t in LOG_TAGS if key in text), ())
+        inst.log.append((text, tag))
+        if len(inst.log) > LOG_LINES:
+            del inst.log[: len(inst.log) - LOG_LINES]
+        if inst.name == self.selected:
+            self.log.configure(state="normal")
+            self.log.insert("end", text, tag)
+            self.log.see("end")
+            self.log.configure(state="disabled")
 
-    def refresh_summary(self) -> None:
-        on = sum(1 for r in self.rows.values() if r["var"] is not None and r["var"].get())
-        total = sum(1 for r in self.rows.values() if r["var"] is not None)
-        self.daily_summary.configure(text=f"{on} of {total} flows ticked")
+    def clear_log(self) -> None:
+        self.current().log.clear()
+        self.show_log(self.current())
 
-    def set_flow(self, flow: str, status: str) -> None:
-        row = self.rows.get(flow)
-        if not row:
-            return
-        text, color = ICON[status]
-        row["icon"].configure(text=text, fg=color)
-        if status == RUNNING:
-            row["since"] = time.monotonic()
-            row["took"].configure(text="")
-        elif status in (DONE, FAILED) and row["since"]:
-            took = time.monotonic() - row["since"]
-            row["took"].configure(text=f"{took // 60:.0f}:{took % 60:02.0f}")
-
-    def reset_flows(self) -> None:
-        for row in self.rows.values():
-            row["icon"].configure(text=ICON[WAITING][0], fg=ICON[WAITING][1])
-            row["took"].configure(text="")
-            row["since"] = 0.0
-
-    # -- instance --------------------------------------------------------------
-
-    def current_account(self) -> Account:
-        return next(a for a in self.accounts if a.name == self.account_var.get())
-
-    def update_details(self) -> None:
-        a = self.current_account()
-        self.details.configure(text=f"{a.instance} · {a.device}{stats_line(a.name)}")
-
-    def account_changed(self) -> None:
-        save_ui_state(account=self.account_var.get())
-        self.update_details()
-        for dot in self.lights.values():
-            dot.configure(fg=LINE)
-        self.build_daily()
-        self.check_status(reschedule=False)
-
-    def check_status(self, reschedule: bool = True) -> None:
-        """Ask BlueStacks/ADB about the picked instance on a thread; answers come back via events."""
-        account = self.current_account()
-
-        def probe() -> None:
-            try:
-                settings = load_settings()
-                d = Device(account, settings)
-                window = d.is_running_instance()
-                adb = window and d.is_connected()
-                booted = adb and d.is_booted()
-                game = booted and d.is_running(settings.package)
-                self.events.put(("status", (account.name, {"BlueStacks": window, "ADB": adb, "Android": booted,
-                                                           "Game": game})))
-            except Exception:  # missing adb, bad config: leave the lights as they are
-                pass
-
-        if not self.probing:
-            self.probing = True
-            threading.Thread(target=lambda: (probe(), setattr(self, "probing", False)), daemon=True).start()
-        if reschedule:
-            self.after(STATUS_EVERY, self.check_status)
-
-    probing = False
+    def refresh_controls(self) -> None:
+        """Enable what the picked instance can do now."""
+        inst = self.current()
+        idle = ["!disabled"] if not inst.busy else ["disabled"]
+        for widget in (self.login_button, self.one_button):
+            widget.state(idle)
+        for combo in (self.login_combo, self.one_combo):
+            combo.state(["readonly", "!disabled"] if not inst.busy else ["disabled"])
+        if self.plan:
+            self.run_daily_button.state(idle)
+            self.preset_combo.state(["readonly", "!disabled"] if not inst.busy else ["disabled"])
+            for row in self.rows.values():
+                if row["check"] is not None:
+                    row["check"].state(idle)
+            self.abort_button.state(["!disabled"] if inst.busy and not inst.stopping else ["disabled"])
+        self.login_button.state(idle if secrets.names() else ["disabled"])
 
     # -- running ---------------------------------------------------------------
 
-    def start_daily(self) -> None:
-        if not self.plan:
+    def start_daily(self, inst: Instance) -> None:
+        if not self.plan or inst.busy:
             return
-        self.reset_flows()
-        for flow, on in self.choices.items():
-            if not on:
-                self.set_flow(flow, SKIPPED)
-        choices, plan = dict(self.choices), self.plan
+        plan, choices = self.plan, dict(inst.choices)
+        inst.status = {"start": WAITING, **{f: WAITING if choices.get(f) else SKIPPED for f in plan.flows}}
+        inst.since.clear()
+        inst.seconds.clear()
+        title = plan.preset_of(choices) or "Custom Check-In"
 
         def job(s: Session) -> bool:
-            results = run_daily(s, choices, progress=lambda f, st: self.events.put(("flow", (f, st))), plan=plan)
-            self.events.put(("run_folder", s.account.name))
+            results = run_daily(s, choices, progress=lambda f, st: self.events.put(("flow", (inst.name, f, st))),
+                                plan=plan)
+            self.events.put(("run_folder", inst.name))
             return all(r.status in (DONE, SKIPPED) for r in results)
 
-        self.start(plan.label, job)
+        self.start(inst, title, job, daily=True)
+
+    def daily_all(self) -> None:
+        for inst in self.instances.values():
+            if not inst.busy and inst.choices:
+                self.start_daily(inst)
 
     def start_one(self) -> None:
         job = getattr(self, "one_items", {}).get(self.one_var.get())
         if job:
-            self.start(self.one_var.get(), job)
+            self.start(self.current(), self.one_var.get(), job)
 
-    def start(self, title: str, action: Job) -> None:
-        account = self.current_account()
-        self.cancel = threading.Event()
-        self.running = f"{title} · {account.name}"
-        self.started = time.monotonic()
-        self.set_busy(True, f"Running {self.running}")
-        threading.Thread(target=self.worker, args=(account, action), daemon=True).start()
+    def start_login(self) -> None:
+        name = self.login_var.get()
+        if name not in secrets.names():
+            return
+        self.start(self.current(), f"Log in {name}", lambda s: login.switch_account(s, name))
 
-    def worker(self, account: Account, action: Job) -> None:
+    def start(self, inst: Instance, title: str, action: Job, daily: bool = False) -> None:
+        if inst.busy:
+            return
+        inst.cancel = threading.Event()
+        inst.job, inst.daily, inst.stopping, inst.result = title, daily, False, ""
+        inst.started = time.monotonic()
+        if not daily:
+            inst.status.clear()
+        self.add_log(inst.name, f"{datetime.now():%H:%M:%S} [{inst.name}] == {title}\n")
+        threading.Thread(target=self.worker, args=(inst, action), daemon=True).start()
+        self.refresh_card(inst)
+        if inst.name == self.selected:
+            self.show_checklist(inst)
+            self.refresh_controls()
+
+    def worker(self, inst: Instance, action: Job) -> None:
+        self.owners[threading.get_ident()] = inst.name
+        ok = False
         try:
-            run(account, action, self.cancel)
+            ok = run(inst.account, action, inst.cancel)
         finally:
-            self.events.put(("done", None))
+            self.owners.pop(threading.get_ident(), None)
+            self.events.put(("done", (inst.name, ok)))
 
-    def cancel_run(self) -> None:
-        self.cancel.set()
-        self.status.configure(text="Stopping...")
+    def abort(self, inst: Instance) -> None:
+        """Stop what runs on this instance at its next wait or tap. BlueStacks and the game stay
+        open; the other instances keep going."""
+        if inst.busy:
+            inst.cancel.set()
+            inst.stopping = True
+            self.refresh_card(inst)
+            if inst.name == self.selected:
+                self.refresh_controls()
 
-    def set_busy(self, busy: bool, text: str, stoppable: bool = True) -> None:
-        self.status.configure(text=text)
-        for widget in self.busy_widgets:
-            if widget.winfo_exists():
-                widget.state(["disabled"] if busy else ["!disabled"])
-                if isinstance(widget, ttk.Combobox) and not busy:
-                    widget.state(["readonly"])
-        self.stop_button.state(["!disabled"] if busy and stoppable else ["disabled"])
+    def abort_all(self) -> None:
+        for inst in self.instances.values():
+            self.abort(inst)
+
+    def finished(self, inst: Instance, ok: bool) -> None:
+        inst.took = time.monotonic() - inst.started
+        finished, total, _ = inst.progress()
+        failed = sum(s == FAILED for s in inst.status.values())
+        if inst.stopping:
+            what = "Aborted"
+        else:
+            what = "Done" if ok else "Finished with problems"
+        detail = f" · {finished}/{total} flows" + (f", {failed} failed" if failed else "") if inst.daily else ""
+        inst.result = f"{what}: {inst.job}{detail} · took {duration(inst.took)}"
+        inst.job, inst.stopping = "", False
+        self.refresh_card(inst)
+        if inst.name == self.selected:
+            self.fill_logins()  # a login may have changed the account
+            self.show_checklist(inst)
+            self.refresh_controls()
 
     def poll(self) -> None:
         while True:
@@ -697,40 +951,73 @@ class App(tk.Tk):
             except queue.Empty:
                 break
             if kind == "log":
-                tag = next((t for text, t in LOG_TAGS if text in payload), ())
-                self.log.configure(state="normal")
-                self.log.insert("end", payload, tag)
-                self.log.see("end")
-                self.log.configure(state="disabled")
+                self.add_log(*payload)
             elif kind == "flow":
-                self.set_flow(*payload)
+                name, flow, status = payload
+                inst = self.instances[name]
+                if status == RUNNING:
+                    inst.since[flow] = time.monotonic()
+                elif status in (DONE, FAILED) and flow in inst.since:
+                    inst.seconds[flow] = time.monotonic() - inst.since[flow]
+                inst.status[flow] = status
+                if name == self.selected:
+                    self.show_flow(inst, flow)
+                    self.refresh_summary()
             elif kind == "run_folder":
                 runs = sorted(RUNS.glob(f"*_{payload}"))
-                self.last_run = runs[-1] if runs else None
+                self.instances[payload].last_run = runs[-1] if runs else None
             elif kind == "done":
-                self.update_details()  # a run may have recorded new stats
-                took = time.monotonic() - self.started
-                self.running = ""
-                self.set_busy(False, f"Idle · last run took {took // 60:.0f}m {took % 60:02.0f}s")
+                name, ok = payload
+                self.finished(self.instances[name], ok)
             elif kind == "status":
                 name, lights = payload
-                if name == self.account_var.get():
-                    for key, on in lights.items():
-                        self.lights[key].configure(fg=GOOD if on else BAD)
-        if self.running and self.status.cget("text").startswith("Running"):
-            took = time.monotonic() - self.started
-            self.status.configure(text=f"Running {self.running} · {took // 60:.0f}m {took % 60:02.0f}s")
-        self.after(100, self.poll)
+                inst = self.instances[name]
+                inst.lights = lights
+                self.refresh_card(inst)
+                if name == self.selected:
+                    self.show_lights(inst)
+        for inst in self.instances.values():  # running timers
+            if inst.busy:
+                self.refresh_card(inst)
+                if inst.name == self.selected:
+                    _, _, running = inst.progress()
+                    if running:
+                        self.show_flow(inst, running)
+        self.after(500, self.poll)
 
-    def clear_log(self) -> None:
-        self.log.configure(state="normal")
-        self.log.delete("1.0", "end")
-        self.log.configure(state="disabled")
+    def check_status(self) -> None:
+        """Ask BlueStacks/ADB about every shown instance, one after another, on a thread."""
+        targets = list(self.instances.values())
+
+        def probe() -> None:
+            try:
+                settings = load_settings()
+                for inst in targets:
+                    try:
+                        d = Device(inst.account, settings)
+                        window = d.is_running_instance()
+                        adb = window and d.is_connected()
+                        booted = adb and d.is_booted()
+                        game = booted and d.is_running(settings.package)
+                        self.events.put(("status", (inst.name, {"BlueStacks": window, "ADB": adb,
+                                                                "Android": booted, "Game": game})))
+                    except Exception:  # adb missing / timing out: leave that instance as it was
+                        pass
+            finally:
+                self.probing = False
+
+        if not self.probing:
+            self.probing = True
+            threading.Thread(target=probe, daemon=True).start()
+        self.after(STATUS_EVERY, self.check_status)
 
     # -- creating ----------------------------------------------------------------
 
     def record(self) -> None:
-        account = self.current_account()
+        inst = self.current()
+        if inst.busy:
+            messagebox.showinfo("Busy", f"{inst.name} is running {inst.job}.", parent=self)
+            return
         title = simpledialog.askstring(
             "Record action", "Name of the action (e.g. Claim Museum Earnings).\nIts images go in images/<name>/.",
             parent=self,
@@ -753,11 +1040,16 @@ class App(tk.Tk):
             "Replace?", f"Action '{name}' exists. Done will replace its steps. Continue?", parent=self
         ):
             return
-        self.set_busy(True, f"Recording {title.strip()} ({account.name})", stoppable=False)
-        Recorder(self, account, name, title.strip(), on_close=self.recording_closed)
+        inst.job = f"Recording {title.strip()}"
+        inst.started = time.monotonic()
+        self.refresh_card(inst)
+        self.refresh_controls()
+        Recorder(self, inst.account, name, title.strip(), on_close=lambda saved: self.recording_closed(inst, saved))
 
-    def recording_closed(self, saved: str | None) -> None:
-        self.set_busy(False, f"Saved action {saved}" if saved else "Idle")
+    def recording_closed(self, inst: Instance, saved: str | None) -> None:
+        inst.job, inst.result = "", f"Saved action {saved}" if saved else ""
+        self.refresh_card(inst)
+        self.refresh_controls()
         self.fill_one()
 
     def edit_routine(self) -> None:
@@ -768,6 +1060,13 @@ class App(tk.Tk):
             return
         if RoutineDialog(self, actions, routines).result:
             self.fill_one()
+
+
+def account_line(instance: str) -> str:
+    """'xXAngelXx · Lv 26 · 25.1K gems' for the account last logged in on the instance."""
+    last = login.last_accounts().get(instance, {})
+    who = last.get("game_name") or last.get("label") or "account not known yet"
+    return who + stats_line(instance).split("  (")[0]
 
 
 def open_folder(path: Path) -> None:

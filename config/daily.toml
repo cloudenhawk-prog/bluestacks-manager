@@ -43,6 +43,17 @@ flows = ["mails", "profile", "dates", "family_gift", "artifacts", "shop_bundles"
 name = "Last"
 flows = ["union_hall", "tasks", "account_stats"]
 
+# Presets: which boxes a preset ticks ("all" = every flow but the opt-ins). Picking one in the
+# panel sets the ticks; any box can still be changed by hand afterwards. The first one is the
+# default for an instance that has no ticks saved yet.
+# Quick: ~20-25 min, ~35 daily quest points (30 for the last chest); no Union Hall, the flow most
+# likely to go wrong. Full: everything (Mails, shops, Golemore, Archdemon, Field Trip, Union Hall).
+[presets]
+"Quick Check-In" = ["hall_of_fame", "ranking", "trading_post", "roaming", "guild", "banquet",
+                    "item_shop_banquet", "campaign", "farmstead", "building", "inn", "apothecary",
+                    "school", "profile", "dates", "family_gift", "artifacts", "tasks", "account_stats"]
+"Full Check-In" = "all"
+
 [opt_in]
 fishing_pearl = "Spends 200 gems"
 fish = "Uses all bait"

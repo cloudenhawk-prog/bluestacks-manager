@@ -36,6 +36,7 @@ class Plan:
     opt_in: dict[str, str] = field(default_factory=dict)  # flow -> why it's off until ticked
     warn: dict[str, str] = field(default_factory=dict)  # flow -> what it spends
     best_effort: frozenset[str] = frozenset()  # shops: short time limit, only backed out to Home
+    presets: dict[str, list[str]] = field(default_factory=dict)  # name -> the flows it ticks
 
     @property
     def flows(self) -> list[str]:
@@ -44,14 +45,29 @@ class Plan:
     def note(self, flow: str) -> str:
         return self.opt_in.get(flow) or self.warn.get(flow, "")
 
+    def preset_choices(self, name: str) -> dict[str, bool]:
+        ticked = set(self.presets[name])
+        return {f: f in ticked for f in self.flows}
+
+    def preset_of(self, choices: dict[str, bool]) -> str:
+        """The preset these ticks are, or "" (custom)."""
+        return next((n for n in self.presets if self.preset_choices(n) == {f: bool(choices.get(f)) for f in self.flows}),
+                    "")
+
 
 def load_plan() -> Plan:
     data = read_toml("daily.toml")
     groups = [(g["name"], list(g["flows"])) for g in data.get("group", [])]
-    plan = Plan(data.get("label", "Daily Check-In"), list(data.get("start", [])), groups,
-                dict(data.get("opt_in", {})), dict(data.get("warn", {})), frozenset(data.get("best_effort", [])))
+    opt_in = dict(data.get("opt_in", {}))
+    every = [f for _, flows in groups for f in flows]
+    presets = {name: [f for f in every if f not in opt_in] if flows == "all" else list(flows)
+               for name, flows in data.get("presets", {}).items()}
+    plan = Plan(data.get("label", "Daily Check-In"), list(data.get("start", [])), groups, opt_in,
+                dict(data.get("warn", {})), frozenset(data.get("best_effort", [])), presets)
     known = load_actions()
-    unknown = [f for f in [*plan.start, *plan.flows] if f not in known]
+    in_presets = [f for flows in presets.values() for f in flows]
+    unknown = [f for f in [*plan.start, *plan.flows, *in_presets] if f not in known or
+               (f in in_presets and f not in every)]
     if unknown:
         raise ValueError(f"config/daily.toml: unknown actions {unknown}")
     return plan
@@ -68,11 +84,15 @@ def flow_minutes(best_effort: bool = False) -> float:
 
 
 def load_choices(account: str, plan: Plan) -> dict[str, bool]:
-    """Saved ticks for this instance; flows without one are on, opt-in ones off."""
+    """Saved ticks for this instance. None saved yet: the first preset. A flow added to the plan
+    since: on, unless it's opt-in."""
     try:
-        saved = json.loads(CHOICES_FILE.read_text()).get(account, {})
+        saved = json.loads(CHOICES_FILE.read_text()).get(account)
     except (OSError, ValueError):
-        saved = {}
+        saved = None
+    if not saved and plan.presets:
+        return plan.preset_choices(next(iter(plan.presets)))
+    saved = saved or {}
     return {f: bool(saved.get(f, f not in plan.opt_in)) for f in plan.flows}
 
 
